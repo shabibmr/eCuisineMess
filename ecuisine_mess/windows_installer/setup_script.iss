@@ -16,6 +16,7 @@ AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}
 AppUpdatesURL={#MyAppURL}
+; In-app update passes /DIR= from the running exe. {autopf} is only the manual first-install default.
 DefaultDirName={autopf}\{#MyAppName}
 DisableProgramGroupPage=yes
 ; Cleanly handle running application when updating
@@ -23,6 +24,8 @@ CloseApplications=yes
 CloseApplicationsFilter=ecuisine_mess.exe
 RestartApplications=no
 PrivilegesRequired=lowest
+; In-app update passes /ALLUSERS when the install folder is not writable, so Setup elevates itself
+PrivilegesRequiredOverridesAllowed=commandline
 OutputDir=..\build\installer
 OutputBaseFilename=ecuisine_mess_setup_{#MyAppVersion}
 SetupIconFile=..\windows\runner\resources\app_icon.ico

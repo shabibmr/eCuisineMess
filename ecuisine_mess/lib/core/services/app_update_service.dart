@@ -9,6 +9,7 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
 import 'package:ecuisine_mess/core/models/update_info.dart';
+import 'package:ecuisine_mess/core/services/windows_installer_arguments.dart';
 import 'package:ecuisine_mess/shared/services/firestore_service.dart';
 
 /// Result of checking for available application updates.
@@ -77,15 +78,43 @@ class AppUpdateService {
   final Dio _dio;
   final Logger _logger;
   final String collectionPath;
+  final Future<void> Function(String executable, List<String> arguments) _startDetached;
+  final void Function(int code) _exitProcess;
+  final String Function() _resolveInstallDirectory;
+  final Future<bool> Function(String directory) _directoryIsWritable;
 
   AppUpdateService({
     required FirestoreService firestoreService,
     Dio? dio,
     Logger? logger,
     this.collectionPath = 'app_updates',
+    Future<void> Function(String executable, List<String> arguments)? startDetached,
+    void Function(int code)? exitProcess,
+    String Function()? resolveInstallDirectory,
+    Future<bool> Function(String directory)? directoryIsWritable,
   })  : _firestoreService = firestoreService,
         _dio = dio ?? Dio(),
-        _logger = logger ?? Logger();
+        _logger = logger ?? Logger(),
+        _startDetached = startDetached ?? _defaultStartDetached,
+        _exitProcess = exitProcess ?? exit,
+        _resolveInstallDirectory = resolveInstallDirectory ?? _defaultInstallDirectory,
+        _directoryIsWritable = directoryIsWritable ?? _defaultDirectoryIsWritable;
+
+  static Future<void> _defaultStartDetached(String executable, List<String> arguments) =>
+      Process.start(executable, arguments, mode: ProcessStartMode.detached);
+
+  static String _defaultInstallDirectory() => File(Platform.resolvedExecutable).parent.path;
+
+  static Future<bool> _defaultDirectoryIsWritable(String directory) async {
+    final probe = File(p.join(directory, '.ecuisine_update_write_test'));
+    try {
+      await probe.writeAsString('ok');
+      await probe.delete();
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
 
   /// Returns the target Firestore document ID according to the current host platform.
   String get platformDocId {
@@ -259,20 +288,22 @@ class AppUpdateService {
     _logger.i('Launching Windows installer (${file.path}, mandatory: $mandatory)');
 
     if (ext == '.exe') {
-      final args = mandatory
-          ? ['/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART']
-          : <String>[];
-
-      await Process.start(
-        file.path,
-        args,
-        mode: ProcessStartMode.detached,
-        runInShell: true,
+      final installDirectory = _resolveInstallDirectory();
+      final args = windowsInstallerArguments(
+        installDirectory: installDirectory,
+        mandatory: mandatory,
+        installDirectoryWritable: await _directoryIsWritable(installDirectory),
       );
+
+      try {
+        await _startDetached(file.path, args);
+      } catch (e) {
+        throw Exception('Could not start the installer: $e');
+      }
 
       // Clean exit to release Windows file locks
       _logger.i('Exiting application for installer handoff.');
-      exit(0);
+      _exitProcess(0);
     } else {
       throw UnsupportedError('Unsupported Windows package format ($ext). Use an Inno Setup .exe installer.');
     }

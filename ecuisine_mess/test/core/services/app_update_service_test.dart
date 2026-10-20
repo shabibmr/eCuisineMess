@@ -115,6 +115,60 @@ void main() {
     });
   });
 
+  group('AppUpdateService.launchInstaller', () {
+    late Directory tempDir;
+    late File setupFile;
+    late List<(String, List<String>)> starts;
+    late List<int> exits;
+
+    setUp(() async {
+      tempDir = await Directory.systemTemp.createTemp('launch_test_');
+      setupFile = File('${tempDir.path}/ecuisine_mess_setup.exe');
+      await setupFile.writeAsBytes(const []);
+      starts = [];
+      exits = [];
+    });
+
+    tearDown(() async {
+      await tempDir.delete(recursive: true);
+    });
+
+    AppUpdateService buildService({Future<void> Function(String, List<String>)? start}) {
+      return AppUpdateService(
+        firestoreService: mockFirestoreService,
+        resolveInstallDirectory: () => r'D:\Mess Apps\eCuisine Mess',
+        directoryIsWritable: (_) async => false,
+        startDetached: start ?? (exe, args) async => starts.add((exe, args)),
+        exitProcess: exits.add,
+      );
+    }
+
+    test('starts the installer with the install directory and exits', () async {
+      await buildService().launchInstaller(setupFile, mandatory: true);
+
+      expect(starts, hasLength(1));
+      expect(starts.single.$1, setupFile.path);
+      expect(starts.single.$2, [
+        '/VERYSILENT',
+        '/SUPPRESSMSGBOXES',
+        '/NORESTART',
+        '/ALLUSERS',
+        r'/DIR=D:\Mess Apps\eCuisine Mess',
+      ]);
+      expect(exits, [0]);
+    }, skip: !Platform.isWindows);
+
+    test('keeps the app open and throws when the installer cannot start', () async {
+      final service = buildService(
+        start: (exe, args) async =>
+            throw ProcessException(setupFile.path, const [], 'not found'),
+      );
+
+      await expectLater(service.launchInstaller(setupFile), throwsException);
+      expect(exits, isEmpty);
+    }, skip: !Platform.isWindows);
+  });
+
   group('AppUpdateService DI registration', () {
     test('configureDependencies registers AppUpdateService with DI', () async {
       SharedPreferences.setMockInitialValues({});
