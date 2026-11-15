@@ -2,7 +2,7 @@
 ; Builds a self-contained Windows installer for eCuisine Mess Billing & Management
 
 #define MyAppName "eCuisine Mess"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.0.3"
 #define MyAppPublisher "eCuisine"
 #define MyAppURL "https://ecuisine.ae"
 #define MyAppExeName "ecuisine_mess.exe"
