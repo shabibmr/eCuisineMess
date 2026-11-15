@@ -2,13 +2,15 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:ecuisine_mess/shared/services/firestore_service.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 /// Records this Windows PC in Firestore.
 ///
 /// The document id is the machine id. `first_switch_on` is written only when
-/// the document is created. `last_login` is updated on every app start.
+/// the document is created. `last_login`, `app_version` and `hostname` are
+/// refreshed on every app start.
 /// The first local launch time is kept even if that launch had no network.
 class DevicePresenceService {
   DevicePresenceService({
@@ -16,12 +18,16 @@ class DevicePresenceService {
     required SharedPreferences prefs,
     Future<String?> Function()? readMachineGuid,
     String Function()? createInstallId,
+    Future<String?> Function()? readAppVersion,
+    String Function()? readHostname,
     DateTime Function()? now,
     this.collectionPath = 'devices',
   })  : _firestore = firestoreService,
         _prefs = prefs,
         _readMachineGuid = readMachineGuid ?? readWindowsMachineGuid,
         _createInstallId = createInstallId ?? _newInstallId,
+        _readAppVersion = readAppVersion ?? readInstalledAppVersion,
+        _readHostname = readHostname ?? _localHostname,
         _now = now ?? DateTime.now;
 
   static const deviceIdPrefsKey = 'mess_device_id';
@@ -30,11 +36,15 @@ class DevicePresenceService {
   static const deviceIdField = 'device_id';
   static const firstSwitchOnField = 'first_switch_on';
   static const lastLoginField = 'last_login';
+  static const appVersionField = 'app_version';
+  static const hostnameField = 'hostname';
 
   final FirestoreService _firestore;
   final SharedPreferences _prefs;
   final Future<String?> Function() _readMachineGuid;
   final String Function() _createInstallId;
+  final Future<String?> Function() _readAppVersion;
+  final String Function() _readHostname;
   final DateTime Function() _now;
   final String collectionPath;
 
@@ -52,20 +62,38 @@ class DevicePresenceService {
 
       final snap = await _firestore.getDoc(collectionPath, deviceId);
       final lastLogin = Timestamp.fromDate(now);
+      final details = <String, dynamic>{
+        lastLoginField: lastLogin,
+        ...await _deviceDetails(),
+      };
       if (!snap.exists) {
         await _firestore.setDoc(collectionPath, deviceId, {
           deviceIdField: deviceId,
           firstSwitchOnField: Timestamp.fromDate(startedAt),
-          lastLoginField: lastLogin,
+          ...details,
         });
         return;
       }
-      await _firestore.updateDoc(collectionPath, deviceId, {
-        lastLoginField: lastLogin,
-      });
+      await _firestore.updateDoc(collectionPath, deviceId, details);
     } catch (_) {
       // Offline or a rules failure must not block startup.
     }
+  }
+
+  /// Version and hostname; a field that cannot be read is left out.
+  Future<Map<String, dynamic>> _deviceDetails() async {
+    String? version;
+    String? host;
+    try {
+      version = (await _readAppVersion())?.trim();
+    } catch (_) {}
+    try {
+      host = _readHostname().trim();
+    } catch (_) {}
+    return {
+      if (version != null && version.isNotEmpty) appVersionField: version,
+      if (host != null && host.isNotEmpty) hostnameField: host,
+    };
   }
 
   /// Machine id when Windows can provide one, otherwise a stored install id.
@@ -105,6 +133,8 @@ class DevicePresenceService {
     return safe.length > 1500 ? safe.substring(0, 1500) : safe;
   }
 
+  static String _localHostname() => Platform.localHostname;
+
   static String _newInstallId() {
     final random = Random.secure();
     final bytes = List<int>.generate(16, (_) => random.nextInt(256));
@@ -114,6 +144,14 @@ class DevicePresenceService {
     return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-'
         '${hex.substring(12, 16)}-${hex.substring(16, 20)}-${hex.substring(20)}';
   }
+}
+
+/// Installed app version as `version+build`, e.g. `1.0.3+4`.
+Future<String?> readInstalledAppVersion() async {
+  final info = await PackageInfo.fromPlatform();
+  return info.buildNumber.isEmpty
+      ? info.version
+      : '${info.version}+${info.buildNumber}';
 }
 
 /// Reads `HKLM\SOFTWARE\Microsoft\Cryptography\MachineGuid`.

@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 class MockFirestoreService extends Mock implements FirestoreService {}
 
+// ignore: subtype_of_sealed_class
 class MockDocumentSnapshot extends Mock
     implements DocumentSnapshot<Map<String, dynamic>> {}
 
@@ -38,6 +39,8 @@ void main() {
       prefs: await SharedPreferences.getInstance(),
       readMachineGuid: () async => machineGuid,
       createInstallId: () => 'install-generated',
+      readAppVersion: () async => '1.0.3+4',
+      readHostname: () => 'MESS-PC-1',
       now: () => now ?? DateTime.utc(2026, 10, 16, 8, 30),
     );
   }
@@ -61,6 +64,8 @@ void main() {
       data[DevicePresenceService.lastLoginField],
       data[DevicePresenceService.firstSwitchOnField],
     );
+    expect(data[DevicePresenceService.appVersionField], '1.0.3+4');
+    expect(data[DevicePresenceService.hostnameField], 'MESS-PC-1');
     verifyNever(() => firestore.updateDoc(any(), any(), any()));
   });
 
@@ -78,7 +83,15 @@ void main() {
     final data = verify(
       () => firestore.updateDoc('devices', 'machine-1', captureAny()),
     ).captured.single as Map<String, dynamic>;
-    expect(data.keys, [DevicePresenceService.lastLoginField]);
+    expect(
+      data.keys,
+      unorderedEquals([
+        DevicePresenceService.lastLoginField,
+        DevicePresenceService.appVersionField,
+        DevicePresenceService.hostnameField,
+      ]),
+    );
+    expect(data[DevicePresenceService.appVersionField], '1.0.3+4');
     expect(
       (data[DevicePresenceService.lastLoginField] as Timestamp).toDate().toUtc(),
       DateTime.utc(2026, 10, 16, 9),
