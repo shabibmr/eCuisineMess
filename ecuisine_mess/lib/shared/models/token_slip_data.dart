@@ -52,3 +52,19 @@ class TokenSlipLine {
     return TokenSlipLine(name: item.toString());
   }
 }
+
+class RejectionSlipData {
+  const RejectionSlipData({
+    required this.tag,
+    required this.reason,
+    this.memberName,
+    required this.time,
+  });
+
+  final String tag;
+  final String reason;
+  final String? memberName;
+  final String time;
+
+  static const action = 'Contact Supervisor';
+}

@@ -12,6 +12,8 @@ final class CounterState extends Equatable {
     this.lastTokenSummary,
     this.error,
     this.notice,
+    this.autoIssue = true,
+    this.lastTag,
   });
 
   final Status status;
@@ -24,6 +26,12 @@ final class CounterState extends Equatable {
   final String? lastTokenSummary;
   final String? error;
   final String? notice;
+
+  /// Issue + print on a successful tap, and print a slip on a rejected tap.
+  final bool autoIssue;
+
+  /// Last card number tapped; a repeat of it is ignored in auto mode.
+  final String? lastTag;
 
   bool get showInvoice =>
       tapResult?.member != null && (tapResult!.success || isOverride);
@@ -41,6 +49,9 @@ final class CounterState extends Equatable {
     String? lastTokenSummary,
     String? error,
     String? notice,
+    bool? autoIssue,
+    String? lastTag,
+    bool clearLastTag = false,
     bool clearError = false,
     bool clearNotice = false,
     bool clearTap = false,
@@ -60,6 +71,8 @@ final class CounterState extends Equatable {
       lastTokenSummary: lastTokenSummary ?? this.lastTokenSummary,
       error: clearError ? null : (error ?? this.error),
       notice: clearNotice ? null : (notice ?? this.notice),
+      autoIssue: autoIssue ?? this.autoIssue,
+      lastTag: clearLastTag ? null : (lastTag ?? this.lastTag),
     );
   }
 
@@ -75,5 +88,7 @@ final class CounterState extends Equatable {
         lastTokenSummary,
         error,
         notice,
+        autoIssue,
+        lastTag,
       ];
 }

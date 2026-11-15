@@ -3,7 +3,11 @@ import 'package:ecuisine_mess/core/router/app_routes.dart';
 import 'package:ecuisine_mess/core/shortcuts/counter_shortcuts.dart';
 import 'package:ecuisine_mess/core/utils/status.dart';
 import 'package:ecuisine_mess/features/counter/presentation/bloc/counter_bloc.dart';
+import 'package:ecuisine_mess/features/email/domain/repositories/smtp_settings_repository.dart';
+import 'package:ecuisine_mess/features/email/domain/services/email_service.dart';
+import 'package:ecuisine_mess/features/reports/presentation/day_close_email.dart';
 import 'package:ecuisine_mess/shared/cubit/meal_clock_cubit.dart';
+import 'package:ecuisine_mess/shared/services/printer_service.dart';
 import 'package:ecuisine_mess/features/counter/presentation/widgets/action_bar.dart';
 import 'package:ecuisine_mess/features/counter/presentation/widgets/invoice_grid.dart';
 import 'package:ecuisine_mess/features/counter/presentation/widgets/meal_banner.dart';
@@ -101,6 +105,107 @@ class _CounterViewState extends State<_CounterView> {
     bloc.add(const CounterIssueTokenRequested());
   }
 
+  void _toggleAuto(bool on) {
+    context.read<CounterBloc>().add(CounterAutoIssueToggled(on));
+    _refocus();
+  }
+
+  /// Auto mode: print without a dialog, reset the page and refocus the input.
+  /// A print failure never voids the bill — it is reported and can be
+  /// reprinted from the register.
+  Future<void> _autoPrintIssued(IssuedSlipReady slip) async {
+    context.read<CounterBloc>().add(const CounterCleared(keepLastTag: true));
+    _rfidController.clear();
+    _refocus();
+    await _printQuietly(
+      () => sl<PrinterService>().printSlip(slip.data),
+      'Token ${slip.data.tokenNumber} saved but not printed',
+    );
+  }
+
+  Future<void> _autoPrintRejection(CounterState state) async {
+    final tap = state.tapResult;
+    final reason = state.error ?? tap?.message ?? 'Not allowed';
+    final now = DateTime.now();
+    String two(int n) => n.toString().padLeft(2, '0');
+    final data = RejectionSlipData(
+      tag: state.lastTag ?? '',
+      reason: reason,
+      memberName: tap?.member?.name,
+      time: '${now.year}-${two(now.month)}-${two(now.day)} '
+          '${two(now.hour)}:${two(now.minute)}',
+    );
+    _refocus();
+    await _printQuietly(
+      () => sl<PrinterService>().printRejection(data),
+      'Rejection slip not printed',
+    );
+  }
+
+  Future<void> _printQuietly(
+    Future<void> Function() job,
+    String failureMessage,
+  ) async {
+    try {
+      await job();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('$failureMessage: $e')),
+      );
+    }
+  }
+
+  /// Emails today's reports to the report address after a confirmation.
+  Future<void> _closeDay() async {
+    final emailService = context.read<EmailService>();
+    final smtpSettings = context.read<SmtpSettingsRepository>();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Close day'),
+        content: const Text(
+          "Email today's Attendance, Item Movement, Time Distribution and "
+          'Members Register reports?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            child: const Text('Send'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) {
+      _refocus();
+      return;
+    }
+    final messenger = ScaffoldMessenger.of(context)
+      ..showSnackBar(
+        const SnackBar(
+          content: Text('Sending day close reports…'),
+          duration: Duration(seconds: 30),
+        ),
+      );
+    final result = await sendDayCloseEmail(
+      emailService: emailService,
+      smtpSettings: smtpSettings,
+    );
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(result.message),
+          backgroundColor: result.success ? Colors.green : Colors.red,
+        ),
+      );
+    if (mounted) _refocus();
+  }
+
   Future<void> _onIssued(IssuedSlipReady slip) async {
     await showDialog<void>(
       context: context,
@@ -110,6 +215,15 @@ class _CounterViewState extends State<_CounterView> {
     context.read<CounterBloc>().add(const CounterCleared());
     _rfidController.clear();
     _refocus();
+  }
+
+  /// A rejected tap just arrived while auto mode is on.
+  bool _isNewRejection(CounterState prev, CounterState next) {
+    final tap = next.tapResult;
+    return next.autoIssue &&
+        tap != null &&
+        !tap.success &&
+        prev.tapResult == null;
   }
 
   @override
@@ -125,12 +239,16 @@ class _CounterViewState extends State<_CounterView> {
         autofocus: true,
         child: BlocConsumer<CounterBloc, CounterState>(
           listenWhen: (prev, next) =>
-              next.lastIssuedBill != null &&
-              next.lastIssuedBill != prev.lastIssuedBill,
+              (next.lastIssuedBill != null &&
+                  next.lastIssuedBill != prev.lastIssuedBill) ||
+              _isNewRejection(prev, next),
           listener: (context, state) {
             final bill = state.lastIssuedBill;
             if (bill != null) {
-              _onIssued(IssuedSlipReady(bill.toSlipData()));
+              final slip = IssuedSlipReady(bill.toSlipData());
+              state.autoIssue ? _autoPrintIssued(slip) : _onIssued(slip);
+            } else {
+              _autoPrintRejection(state);
             }
           },
           builder: (context, state) {
@@ -151,6 +269,16 @@ class _CounterViewState extends State<_CounterView> {
                     focusNode: _focusNode,
                     onSubmit: _onScan,
                     onClear: _clear,
+                  ),
+                  Row(
+                    children: [
+                      Switch(
+                        value: state.autoIssue,
+                        onChanged: _toggleAuto,
+                      ),
+                      const SizedBox(width: 8),
+                      const Text('Auto save & print on tap'),
+                    ],
                   ),
                   if (busy) ...[
                     const SizedBox(height: 12),
@@ -187,6 +315,7 @@ class _CounterViewState extends State<_CounterView> {
                               onSavePrint: _saveAndPrint,
                               onClear: _clear,
                               onSupervisor: _openSupervisor,
+                              onCloseDay: _closeDay,
                               lastTokenSummary: state.lastTokenSummary,
                               busy: state.status == Status.submitting,
                               canSave: state.canIssue,

@@ -106,8 +106,10 @@ class _TokenSlipDialogState extends State<TokenSlipDialog> {
               const Divider(thickness: 1.5, height: 24),
               if (isReprint)
                 Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 4,
+                  ),
                   margin: const EdgeInsets.only(bottom: 12),
                   decoration: BoxDecoration(
                     color: Colors.amber.shade100,
@@ -283,8 +285,9 @@ class _TokenSlipDialogState extends State<TokenSlipDialog> {
                   if (_error != null) const SizedBox(width: 8),
                   Expanded(
                     child: ElevatedButton.icon(
-                      onPressed:
-                          _printing ? null : () => Navigator.of(context).pop(),
+                      onPressed: _printing
+                          ? null
+                          : () => Navigator.of(context).pop(),
                       icon: Icon(
                         _error != null ? Icons.skip_next : Icons.check,
                         size: 18,

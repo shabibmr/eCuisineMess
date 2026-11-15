@@ -47,7 +47,23 @@ final class CounterIssueTokenRequested extends CounterEvent {
 }
 
 final class CounterCleared extends CounterEvent {
-  const CounterCleared();
+  /// [keepLastTag] is set by the auto-issue flow so the double-tap guard
+  /// survives the automatic clear after printing.
+  const CounterCleared({this.keepLastTag = false});
+
+  final bool keepLastTag;
+
+  @override
+  List<Object?> get props => [keepLastTag];
+}
+
+final class CounterAutoIssueToggled extends CounterEvent {
+  const CounterAutoIssueToggled(this.enabled);
+
+  final bool enabled;
+
+  @override
+  List<Object?> get props => [enabled];
 }
 
 final class CounterNoticeConsumed extends CounterEvent {

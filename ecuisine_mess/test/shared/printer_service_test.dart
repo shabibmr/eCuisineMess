@@ -30,32 +30,37 @@ class _FakePrinter implements PrinterService {
     lastDuplicate = duplicate;
     if (failures-- > 0) throw const PrinterException('Printer offline');
   }
+
+  @override
+  Future<void> printRejection(RejectionSlipData data) async {}
 }
 
 void main() {
   group('PrinterSettings', () {
-    test('defaults to ESC/POS, 80mm, default printer; persists changes',
-        () async {
-      SharedPreferences.setMockInitialValues({});
-      final s = PrinterSettings(await SharedPreferences.getInstance());
+    test(
+      'defaults to ESC/POS, 80mm, default printer; persists changes',
+      () async {
+        SharedPreferences.setMockInitialValues({});
+        final s = PrinterSettings(await SharedPreferences.getInstance());
 
-      expect(s.widthMm, 80);
-      expect(s.printerName, '');
-      expect(s.mode, PrintMode.escPos);
+        expect(s.widthMm, 80);
+        expect(s.printerName, '');
+        expect(s.mode, PrintMode.escPos);
 
-      await s.setWidthMm(58);
-      await s.setPrinterName('  POS-58  ');
-      await s.setMode(PrintMode.pdf);
-      expect(s.widthMm, 58);
-      expect(s.printerName, 'POS-58');
-      expect(s.mode, PrintMode.pdf);
-      expect(() => s.setWidthMm(70), throwsArgumentError);
-    });
+        await s.setWidthMm(58);
+        await s.setPrinterName('  POS-58  ');
+        await s.setMode(PrintMode.pdf);
+        expect(s.widthMm, 58);
+        expect(s.printerName, 'POS-58');
+        expect(s.mode, PrintMode.pdf);
+        expect(() => s.setWidthMm(70), throwsArgumentError);
+      },
+    );
 
     test('ignores an invalid stored width', () async {
-      SharedPreferences.setMockInitialValues(
-        {AppConstants.printerWidthPrefsKey: 99},
-      );
+      SharedPreferences.setMockInitialValues({
+        AppConstants.printerWidthPrefsKey: 99,
+      });
       final s = PrinterSettings(await SharedPreferences.getInstance());
       expect(s.widthMm, 80);
     });

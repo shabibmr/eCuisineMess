@@ -28,6 +28,7 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
     on<CounterSupervisorOverrideGranted>(_onOverrideGranted);
     on<CounterIssueTokenRequested>(_onIssueToken, transformer: droppable());
     on<CounterCleared>(_onCleared);
+    on<CounterAutoIssueToggled>(_onAutoIssueToggled);
     on<CounterNoticeConsumed>(_onNoticeConsumed);
   }
 
@@ -63,8 +64,12 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
     final tag = event.tag.trim();
     if (tag.isEmpty) return;
 
+    // Auto mode: an accidental double tap of the same card must not print again.
+    if (state.autoIssue && tag == state.lastTag) return;
+
     emit(
       state.copyWith(
+        lastTag: tag,
         status: Status.loading,
         clearError: true,
         clearTap: true,
@@ -92,16 +97,24 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
           clearError: true,
         ),
       );
+      if (state.autoIssue) add(const CounterIssueTokenRequested());
       final cuisineId = result.member?.cuisineId;
       if (cuisineId != null && cuisineId.isNotEmpty) {
         add(CounterMealWindowRequested(cuisineId: cuisineId));
       }
     } on Failure catch (e) {
-      emit(state.copyWith(status: Status.failure, error: e.message));
+      emit(
+        state.copyWith(
+          status: Status.failure,
+          error: e.message,
+          clearLastTag: true,
+        ),
+      );
     } catch (e) {
       emit(
         state.copyWith(
           status: Status.failure,
+          clearLastTag: true,
           error: 'Connection error: $e',
         ),
       );
@@ -157,11 +170,18 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
         ),
       );
     } on Failure catch (e) {
-      emit(state.copyWith(status: Status.failure, error: e.message));
+      emit(
+        state.copyWith(
+          status: Status.failure,
+          error: e.message,
+          clearLastTag: true,
+        ),
+      );
     } catch (e) {
       emit(
         state.copyWith(
           status: Status.failure,
+          clearLastTag: true,
           error: 'Failed to print/save bill: $e',
         ),
       );
@@ -180,8 +200,16 @@ class CounterBloc extends Bloc<CounterEvent, CounterState> {
         clearOverride: true,
         clearLastIssued: true,
         clearNotice: true,
+        clearLastTag: !event.keepLastTag,
       ),
     );
+  }
+
+  void _onAutoIssueToggled(
+    CounterAutoIssueToggled event,
+    Emitter<CounterState> emit,
+  ) {
+    emit(state.copyWith(autoIssue: event.enabled, clearLastTag: true));
   }
 
   void _onNoticeConsumed(

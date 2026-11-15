@@ -49,6 +49,60 @@ class EscPosSlipBuilder {
     return b.toBytes();
   }
 
+  Uint8List buildRejection(RejectionSlipData d) {
+    final b = BytesBuilder();
+    void raw(List<int> bytes) => b.add(bytes);
+    void line(String s) => b.add([...ascii.encode(_clean(s)), 0x0A]);
+
+    raw([0x1B, 0x40]);
+    raw([0x1B, 0x61, 0x01]);
+    raw([0x1B, 0x45, 0x01]);
+    line(AppConstants.appName);
+    line('TOKEN NOT ISSUED');
+    raw([0x1B, 0x45, 0x00]);
+    line(_rule());
+    if (d.memberName != null) line(d.memberName!);
+    line('Card: ${d.tag}');
+    line(d.time);
+    line('');
+    raw([0x1B, 0x45, 0x01]);
+    for (final l in _wrap(d.reason)) {
+      line(l);
+    }
+    line('');
+    raw([0x1D, 0x21, 0x11]); // double width + height
+    // Double width halves the usable columns.
+    for (final l in _wrap(RejectionSlipData.action.toUpperCase(),
+        width: columns ~/ 2)) {
+      line(l);
+    }
+    raw([0x1D, 0x21, 0x00]);
+    raw([0x1B, 0x45, 0x00]);
+    raw([0x1B, 0x61, 0x00]);
+    line(_rule());
+    raw([0x1B, 0x64, 0x04]);
+    raw([0x1D, 0x56, 0x42, 0x00]);
+    return b.toBytes();
+  }
+
+  List<String> _wrap(String text, {int? width}) {
+    final w = width ?? columns;
+    final lines = <String>[];
+    var cur = '';
+    for (final word in _clean(text).split(' ')) {
+      if (cur.isEmpty) {
+        cur = word;
+      } else if (cur.length + 1 + word.length <= w) {
+        cur = '$cur $word';
+      } else {
+        lines.add(cur);
+        cur = word;
+      }
+    }
+    if (cur.isNotEmpty) lines.add(cur);
+    return lines;
+  }
+
   String _rule() => '-' * columns;
 
   /// Left text and right text on one line; the left is truncated to fit.

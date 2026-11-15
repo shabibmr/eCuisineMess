@@ -7,6 +7,7 @@ class CounterActionBar extends StatelessWidget {
     required this.onSavePrint,
     required this.onClear,
     required this.onSupervisor,
+    required this.onCloseDay,
     this.lastTokenSummary,
     this.busy = false,
     this.canSave = false,
@@ -16,6 +17,7 @@ class CounterActionBar extends StatelessWidget {
   final VoidCallback onSavePrint;
   final VoidCallback onClear;
   final VoidCallback onSupervisor;
+  final VoidCallback onCloseDay;
   final String? lastTokenSummary;
   final bool busy;
   final bool canSave;
@@ -57,6 +59,12 @@ class CounterActionBar extends StatelessWidget {
               label: const Text('Supervisor (F8)'),
             ),
           ),
+        OutlinedButton.icon(
+          onPressed: busy ? null : onCloseDay,
+          icon: const Icon(Icons.event_available_outlined, size: 18),
+          label: const Text('Close Day'),
+        ),
+        const SizedBox(width: 8),
         ElevatedButton.icon(
           onPressed: onClear,
           icon: const Icon(Icons.clear, size: 18),
