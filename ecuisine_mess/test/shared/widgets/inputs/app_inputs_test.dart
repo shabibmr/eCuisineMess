@@ -8,40 +8,42 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('AppSearchField Tests', () {
-    testWidgets('renders search icon, triggers onChanged, and clears on clear click',
-        (tester) async {
-      String currentText = '';
-      final controller = TextEditingController();
+    testWidgets(
+      'renders search icon, triggers onChanged, and clears on clear click',
+      (tester) async {
+        String currentText = '';
+        final controller = TextEditingController();
 
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: AppSearchField(
-              controller: controller,
-              hintText: 'Search items...',
-              onChanged: (val) => currentText = val,
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: AppSearchField(
+                controller: controller,
+                hintText: 'Search items...',
+                onChanged: (val) => currentText = val,
+              ),
             ),
           ),
-        ),
-      );
+        );
 
-      expect(find.text('Search items...'), findsOneWidget);
-      expect(find.byIcon(Icons.search), findsOneWidget);
-      expect(find.byIcon(Icons.clear), findsNothing);
+        expect(find.text('Search items...'), findsOneWidget);
+        expect(find.byIcon(Icons.search), findsOneWidget);
+        expect(find.byIcon(Icons.clear), findsNothing);
 
-      await tester.enterText(find.byType(TextField), 'Biryani');
-      await tester.pump();
+        await tester.enterText(find.byType(TextField), 'Biryani');
+        await tester.pump();
 
-      expect(currentText, 'Biryani');
-      expect(find.byIcon(Icons.clear), findsOneWidget);
+        expect(currentText, 'Biryani');
+        expect(find.byIcon(Icons.clear), findsOneWidget);
 
-      await tester.tap(find.byIcon(Icons.clear));
-      await tester.pump();
+        await tester.tap(find.byIcon(Icons.clear));
+        await tester.pump();
 
-      expect(controller.text, '');
-      expect(currentText, '');
-      expect(find.byIcon(Icons.clear), findsNothing);
-    });
+        expect(controller.text, '');
+        expect(currentText, '');
+        expect(find.byIcon(Icons.clear), findsNothing);
+      },
+    );
   });
 
   group('AppDatePickerField Tests', () {
@@ -73,8 +75,9 @@ void main() {
   });
 
   group('AppTimePickerField Tests', () {
-    testWidgets('formats time string properly and displays label',
-        (tester) async {
+    testWidgets('formats time string properly and displays label', (
+      tester,
+    ) async {
       const time = TimeOfDay(hour: 14, minute: 30);
       expect(formatTimeOfDay(time), '14:30');
 

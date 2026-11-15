@@ -87,7 +87,8 @@ class AppKpiCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(
             value.toString(),
-            style: valueStyle ??
+            style:
+                valueStyle ??
                 const TextStyle(
                   fontSize: 28,
                   fontWeight: FontWeight.bold,
@@ -100,10 +101,7 @@ class AppKpiCard extends StatelessWidget {
               caption!,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                fontSize: 11,
-                color: scheme.onSurfaceVariant,
-              ),
+              style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant),
             ),
           ],
         ],
@@ -113,12 +111,7 @@ class AppKpiCard extends StatelessWidget {
     return Card(
       margin: margin,
       clipBehavior: Clip.antiAlias,
-      child: onTap != null
-          ? InkWell(
-              onTap: onTap,
-              child: content,
-            )
-          : content,
+      child: onTap != null ? InkWell(onTap: onTap, child: content) : content,
     );
   }
 }

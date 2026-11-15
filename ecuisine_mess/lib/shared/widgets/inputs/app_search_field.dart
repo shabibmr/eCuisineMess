@@ -66,7 +66,9 @@ class _AppSearchFieldState extends State<AppSearchField> {
     if (widget.controller != null) {
       _effectiveController = widget.controller!;
     } else {
-      _effectiveController = TextEditingController(text: widget.initialValue ?? '');
+      _effectiveController = TextEditingController(
+        text: widget.initialValue ?? '',
+      );
       _isInternalController = true;
     }
     _effectiveController.addListener(_onTextChanged);
@@ -84,7 +86,9 @@ class _AppSearchFieldState extends State<AppSearchField> {
         _effectiveController = widget.controller!;
         _isInternalController = false;
       } else {
-        _effectiveController = TextEditingController(text: widget.initialValue ?? '');
+        _effectiveController = TextEditingController(
+          text: widget.initialValue ?? '',
+        );
         _isInternalController = true;
       }
       _effectiveController.addListener(_onTextChanged);
@@ -147,16 +151,15 @@ class _AppSearchFieldState extends State<AppSearchField> {
                 onPressed: _handleClear,
               )
             : null,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 10,
+          vertical: 10,
+        ),
       ),
     );
 
     if (widget.width != null || widget.height != null) {
-      return SizedBox(
-        width: widget.width,
-        height: widget.height,
-        child: field,
-      );
+      return SizedBox(width: widget.width, height: widget.height, child: field);
     }
 
     return field;

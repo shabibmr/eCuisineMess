@@ -102,10 +102,7 @@ class AppFormDialog extends StatelessWidget {
       body: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
         child: SingleChildScrollView(
-          child: Form(
-            key: formKey,
-            child: body,
-          ),
+          child: Form(key: formKey, child: body),
         ),
       ),
       actions: Padding(

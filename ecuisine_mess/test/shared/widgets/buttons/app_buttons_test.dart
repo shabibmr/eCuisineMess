@@ -7,7 +7,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('Shared Buttons Tests', () {
-    testWidgets('AppSaveButton shows label and responds to taps', (tester) async {
+    testWidgets('AppSaveButton shows label and responds to taps', (
+      tester,
+    ) async {
       var pressed = false;
       await tester.pumpWidget(
         MaterialApp(
@@ -28,32 +30,35 @@ void main() {
       expect(pressed, isTrue);
     });
 
-    testWidgets('AppSaveButton shows spinner and disables when isLoading is true',
-        (tester) async {
-      var pressed = false;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: AppSaveButton(
-              onPressed: () => pressed = true,
-              isLoading: true,
-              loadingLabel: 'Saving now...',
+    testWidgets(
+      'AppSaveButton shows spinner and disables when isLoading is true',
+      (tester) async {
+        var pressed = false;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: AppSaveButton(
+                onPressed: () => pressed = true,
+                isLoading: true,
+                loadingLabel: 'Saving now...',
+              ),
             ),
           ),
-        ),
-      );
+        );
 
-      expect(find.text('Saving now...'), findsOneWidget);
-      expect(find.byType(CircularProgressIndicator), findsOneWidget);
-      expect(find.byIcon(Icons.check), findsNothing);
+        expect(find.text('Saving now...'), findsOneWidget);
+        expect(find.byType(CircularProgressIndicator), findsOneWidget);
+        expect(find.byIcon(Icons.check), findsNothing);
 
-      await tester.tap(find.byType(AppSaveButton));
-      await tester.pump();
-      expect(pressed, isFalse);
-    });
+        await tester.tap(find.byType(AppSaveButton));
+        await tester.pump();
+        expect(pressed, isFalse);
+      },
+    );
 
-    testWidgets('AppDangerButton shows delete styling and executes callback',
-        (tester) async {
+    testWidgets('AppDangerButton shows delete styling and executes callback', (
+      tester,
+    ) async {
       var pressed = false;
       await tester.pumpWidget(
         MaterialApp(
@@ -74,8 +79,9 @@ void main() {
       expect(pressed, isTrue);
     });
 
-    testWidgets('AppDangerButton shows loading state and disables callback',
-        (tester) async {
+    testWidgets('AppDangerButton shows loading state and disables callback', (
+      tester,
+    ) async {
       var pressed = false;
       await tester.pumpWidget(
         MaterialApp(
@@ -97,8 +103,9 @@ void main() {
       expect(pressed, isFalse);
     });
 
-    testWidgets('AppCreateButton renders label, icon, and triggers onTap',
-        (tester) async {
+    testWidgets('AppCreateButton renders label, icon, and triggers onTap', (
+      tester,
+    ) async {
       var created = false;
       await tester.pumpWidget(
         MaterialApp(
@@ -119,37 +126,37 @@ void main() {
       expect(created, isTrue);
     });
 
-    testWidgets('AppRefreshButton renders icon and tooltip and handles clicks',
-        (tester) async {
-      var refreshed = false;
-      await tester.pumpWidget(
-        MaterialApp(
-          home: Scaffold(
-            body: AppRefreshButton(
-              onPressed: () => refreshed = true,
-              tooltip: 'Refresh list',
+    testWidgets(
+      'AppRefreshButton renders icon and tooltip and handles clicks',
+      (tester) async {
+        var refreshed = false;
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: AppRefreshButton(
+                onPressed: () => refreshed = true,
+                tooltip: 'Refresh list',
+              ),
             ),
           ),
-        ),
-      );
+        );
 
-      expect(find.byIcon(Icons.refresh), findsOneWidget);
-      expect(find.byTooltip('Refresh list'), findsOneWidget);
+        expect(find.byIcon(Icons.refresh), findsOneWidget);
+        expect(find.byTooltip('Refresh list'), findsOneWidget);
 
-      await tester.tap(find.byType(AppRefreshButton));
-      await tester.pump();
-      expect(refreshed, isTrue);
-    });
+        await tester.tap(find.byType(AppRefreshButton));
+        await tester.pump();
+        expect(refreshed, isTrue);
+      },
+    );
 
-    testWidgets('AppRefreshButton shows spinner when isLoading is true',
-        (tester) async {
+    testWidgets('AppRefreshButton shows spinner when isLoading is true', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
-            body: AppRefreshButton(
-              onPressed: () {},
-              isLoading: true,
-            ),
+            body: AppRefreshButton(onPressed: () {}, isLoading: true),
           ),
         ),
       );

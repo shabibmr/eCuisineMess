@@ -100,10 +100,7 @@ class AppDatePickerField extends StatelessWidget {
     );
 
     if (width != null) {
-      return SizedBox(
-        width: width,
-        child: field,
-      );
+      return SizedBox(width: width, child: field);
     }
 
     return field;

@@ -27,7 +27,9 @@ void main() {
   });
 
   test('FirestoreService delegates collection and doc references', () {
-    when(() => mockFirestore.collection('test_coll')).thenReturn(mockCollection);
+    when(
+      () => mockFirestore.collection('test_coll'),
+    ).thenReturn(mockCollection);
     when(() => mockFirestore.doc('test_coll/item1')).thenReturn(mockDoc);
 
     final service = FirestoreService(firestore: mockFirestore);
@@ -37,30 +39,34 @@ void main() {
     expect(service.firestore, equals(mockFirestore));
   });
 
-  test('configureDependencies registers Firestore and FirestoreService with DI',
-      () async {
-    SharedPreferences.setMockInitialValues({});
-    await sl.reset();
-    await configureDependencies(firestore: mockFirestore);
+  test(
+    'configureDependencies registers Firestore and FirestoreService with DI',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      await sl.reset();
+      await configureDependencies(firestore: mockFirestore);
 
-    expect(sl.isRegistered<FirebaseFirestore>(), isTrue);
-    expect(sl.isRegistered<FirestoreService>(), isTrue);
-    expect(sl<FirestoreService>().firestore, equals(mockFirestore));
+      expect(sl.isRegistered<FirebaseFirestore>(), isTrue);
+      expect(sl.isRegistered<FirestoreService>(), isTrue);
+      expect(sl<FirestoreService>().firestore, equals(mockFirestore));
 
-    await sl.reset();
-  });
+      await sl.reset();
+    },
+  );
 
-  test('configureDependencies registers FirestoreService safely without Firebase',
-      () async {
-    SharedPreferences.setMockInitialValues({});
-    await sl.reset();
-    await configureDependencies();
+  test(
+    'configureDependencies registers FirestoreService safely without Firebase',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      await sl.reset();
+      await configureDependencies();
 
-    expect(sl.isRegistered<FirestoreService>(), isTrue);
-    final service = sl<FirestoreService>();
-    expect(service.isAvailable, isFalse);
-    expect(() => service.firestore, throwsA(isA<FirebaseException>()));
+      expect(sl.isRegistered<FirestoreService>(), isTrue);
+      final service = sl<FirestoreService>();
+      expect(service.isAvailable, isFalse);
+      expect(() => service.firestore, throwsA(isA<FirebaseException>()));
 
-    await sl.reset();
-  });
+      await sl.reset();
+    },
+  );
 }

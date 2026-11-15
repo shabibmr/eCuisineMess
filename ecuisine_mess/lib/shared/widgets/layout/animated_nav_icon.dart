@@ -59,24 +59,15 @@ class _AnimatedNavIconState extends State<AnimatedNavIcon>
     );
 
     _scaleAnimation = Tween<double>(begin: 1.0, end: 1.08).animate(
-      CurvedAnimation(
-        parent: _ambientController,
-        curve: Curves.easeInOutSine,
-      ),
+      CurvedAnimation(parent: _ambientController, curve: Curves.easeInOutSine),
     );
 
     _floatAnimation = Tween<double>(begin: 0.0, end: -1.8).animate(
-      CurvedAnimation(
-        parent: _ambientController,
-        curve: Curves.easeInOutSine,
-      ),
+      CurvedAnimation(parent: _ambientController, curve: Curves.easeInOutSine),
     );
 
     _glowAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _ambientController,
-        curve: Curves.easeInOutSine,
-      ),
+      CurvedAnimation(parent: _ambientController, curve: Curves.easeInOutSine),
     );
 
     // Desktop hover response
@@ -84,12 +75,10 @@ class _AnimatedNavIconState extends State<AnimatedNavIcon>
       vsync: this,
       duration: const Duration(milliseconds: 160),
     );
-    _hoverScaleAnimation = Tween<double>(begin: 0.0, end: 0.06).animate(
-      CurvedAnimation(
-        parent: _hoverController,
-        curve: Curves.easeOut,
-      ),
-    );
+    _hoverScaleAnimation = Tween<double>(
+      begin: 0.0,
+      end: 0.06,
+    ).animate(CurvedAnimation(parent: _hoverController, curve: Curves.easeOut));
 
     // Subtle entrance pop when selected
     _entranceController = AnimationController(
@@ -97,10 +86,7 @@ class _AnimatedNavIconState extends State<AnimatedNavIcon>
       duration: const Duration(milliseconds: 280),
     );
     _entranceScaleAnimation = Tween<double>(begin: 0.88, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _entranceController,
-        curve: Curves.easeOutBack,
-      ),
+      CurvedAnimation(parent: _entranceController, curve: Curves.easeOutBack),
     );
 
     if (widget.isSelected) {
@@ -128,7 +114,9 @@ class _AnimatedNavIconState extends State<AnimatedNavIcon>
   void _syncAnimationLoop() {
     final disableAnimations =
         MediaQuery.maybeDisableAnimationsOf(context) ?? false;
-    if (widget.isSelected && widget.enableAmbientAnimation && !disableAnimations) {
+    if (widget.isSelected &&
+        widget.enableAmbientAnimation &&
+        !disableAnimations) {
       if (!_ambientController.isAnimating) {
         _ambientController.repeat(reverse: true);
       }
@@ -166,15 +154,16 @@ class _AnimatedNavIconState extends State<AnimatedNavIcon>
             _entranceController,
           ]),
           builder: (context, child) {
-            final ambientScale =
-                widget.isSelected ? _scaleAnimation.value : 1.0;
-            final entranceScale =
-                widget.isSelected ? _entranceScaleAnimation.value : 1.0;
+            final ambientScale = widget.isSelected
+                ? _scaleAnimation.value
+                : 1.0;
+            final entranceScale = widget.isSelected
+                ? _entranceScaleAnimation.value
+                : 1.0;
             final hoverScale = 1.0 + _hoverScaleAnimation.value;
             final totalScale = ambientScale * entranceScale * hoverScale;
 
-            final floatOffset =
-                widget.isSelected ? _floatAnimation.value : 0.0;
+            final floatOffset = widget.isSelected ? _floatAnimation.value : 0.0;
 
             Widget iconWidget = Icon(
               widget.icon,
@@ -183,8 +172,7 @@ class _AnimatedNavIconState extends State<AnimatedNavIcon>
             );
 
             if (widget.isSelected) {
-              final glowAlpha =
-                  (_glowAnimation.value * 0.20).clamp(0.0, 1.0);
+              final glowAlpha = (_glowAnimation.value * 0.20).clamp(0.0, 1.0);
               iconWidget = DecoratedBox(
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
@@ -202,10 +190,7 @@ class _AnimatedNavIconState extends State<AnimatedNavIcon>
 
             return Transform.translate(
               offset: Offset(0, floatOffset),
-              child: Transform.scale(
-                scale: totalScale,
-                child: iconWidget,
-              ),
+              child: Transform.scale(scale: totalScale, child: iconWidget),
             );
           },
         ),

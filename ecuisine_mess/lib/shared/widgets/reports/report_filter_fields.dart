@@ -70,10 +70,7 @@ class ReportDropdown<T> extends StatelessWidget {
       placeholderLabel: anyLabel,
       items: [
         for (final e in items.entries)
-          AppDropdownItem<T?>(
-            value: e.key,
-            label: e.value,
-          ),
+          AppDropdownItem<T?>(value: e.key, label: e.value),
       ],
       onChanged: onChanged,
     );

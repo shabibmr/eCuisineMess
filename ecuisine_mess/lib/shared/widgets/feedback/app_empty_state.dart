@@ -54,11 +54,7 @@ class AppEmptyState extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            Icon(
-              icon,
-              size: 56,
-              color: subtleColor,
-            ),
+            Icon(icon, size: 56, color: subtleColor),
             const SizedBox(height: 16),
             Text(
               title,

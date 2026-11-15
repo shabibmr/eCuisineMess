@@ -1,12 +1,7 @@
 import 'package:flutter/material.dart';
 
 /// Severity types for [AppAlertBanner].
-enum AppAlertSeverity {
-  error,
-  warning,
-  info,
-  success,
-}
+enum AppAlertSeverity { error, warning, info, success }
 
 /// Unified in-page notification banner for errors, warnings, info, and success messages.
 ///
@@ -36,16 +31,16 @@ class AppAlertBanner extends StatelessWidget {
     bool visible = true,
     EdgeInsetsGeometry? margin,
   }) : this(
-          key: key,
-          message: message,
-          title: title,
-          severity: AppAlertSeverity.error,
-          icon: icon,
-          action: action,
-          onDismiss: onDismiss,
-          visible: visible,
-          margin: margin,
-        );
+         key: key,
+         message: message,
+         title: title,
+         severity: AppAlertSeverity.error,
+         icon: icon,
+         action: action,
+         onDismiss: onDismiss,
+         visible: visible,
+         margin: margin,
+       );
 
   /// Preset for warning banners.
   const AppAlertBanner.warning({
@@ -58,16 +53,16 @@ class AppAlertBanner extends StatelessWidget {
     bool visible = true,
     EdgeInsetsGeometry? margin,
   }) : this(
-          key: key,
-          message: message,
-          title: title,
-          severity: AppAlertSeverity.warning,
-          icon: icon,
-          action: action,
-          onDismiss: onDismiss,
-          visible: visible,
-          margin: margin,
-        );
+         key: key,
+         message: message,
+         title: title,
+         severity: AppAlertSeverity.warning,
+         icon: icon,
+         action: action,
+         onDismiss: onDismiss,
+         visible: visible,
+         margin: margin,
+       );
 
   /// Preset for info banners.
   const AppAlertBanner.info({
@@ -80,16 +75,16 @@ class AppAlertBanner extends StatelessWidget {
     bool visible = true,
     EdgeInsetsGeometry? margin,
   }) : this(
-          key: key,
-          message: message,
-          title: title,
-          severity: AppAlertSeverity.info,
-          icon: icon,
-          action: action,
-          onDismiss: onDismiss,
-          visible: visible,
-          margin: margin,
-        );
+         key: key,
+         message: message,
+         title: title,
+         severity: AppAlertSeverity.info,
+         icon: icon,
+         action: action,
+         onDismiss: onDismiss,
+         visible: visible,
+         margin: margin,
+       );
 
   /// Preset for success banners.
   const AppAlertBanner.success({
@@ -102,16 +97,16 @@ class AppAlertBanner extends StatelessWidget {
     bool visible = true,
     EdgeInsetsGeometry? margin,
   }) : this(
-          key: key,
-          message: message,
-          title: title,
-          severity: AppAlertSeverity.success,
-          icon: icon,
-          action: action,
-          onDismiss: onDismiss,
-          visible: visible,
-          margin: margin,
-        );
+         key: key,
+         message: message,
+         title: title,
+         severity: AppAlertSeverity.success,
+         icon: icon,
+         action: action,
+         onDismiss: onDismiss,
+         visible: visible,
+         margin: margin,
+       );
 
   final String message;
   final String? title;
@@ -141,11 +136,7 @@ class AppAlertBanner extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Icon(
-            displayIcon,
-            color: config.iconColor,
-            size: 20,
-          ),
+          Icon(displayIcon, color: config.iconColor, size: 20),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -172,10 +163,7 @@ class AppAlertBanner extends StatelessWidget {
               ],
             ),
           ),
-          if (action != null) ...[
-            const SizedBox(width: 12),
-            action!,
-          ],
+          if (action != null) ...[const SizedBox(width: 12), action!],
           if (onDismiss != null) ...[
             const SizedBox(width: 8),
             IconButton(

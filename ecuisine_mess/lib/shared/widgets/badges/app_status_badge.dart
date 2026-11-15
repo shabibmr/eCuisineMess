@@ -14,7 +14,10 @@ enum AppStatusType {
   /// Attempts to parse a raw string status into an [AppStatusType].
   static AppStatusType? tryParse(String? raw) {
     if (raw == null) return null;
-    final normalized = raw.trim().toLowerCase().replaceAll(RegExp(r'[\s_-]+'), '');
+    final normalized = raw.trim().toLowerCase().replaceAll(
+      RegExp(r'[\s_-]+'),
+      '',
+    );
     for (final val in AppStatusType.values) {
       if (val.name.toLowerCase() == normalized) {
         return val;
@@ -71,28 +74,74 @@ class AppStatusBadge extends StatelessWidget {
 
   /// Preset constructors
   const AppStatusBadge.active({Key? key, String? label, bool compact = false})
-      : this(key: key, type: AppStatusType.active, label: label, compact: compact);
+    : this(
+        key: key,
+        type: AppStatusType.active,
+        label: label,
+        compact: compact,
+      );
 
   const AppStatusBadge.inactive({Key? key, String? label, bool compact = false})
-      : this(key: key, type: AppStatusType.inactive, label: label, compact: compact);
+    : this(
+        key: key,
+        type: AppStatusType.inactive,
+        label: label,
+        compact: compact,
+      );
 
   const AppStatusBadge.expired({Key? key, String? label, bool compact = false})
-      : this(key: key, type: AppStatusType.expired, label: label, compact: compact);
+    : this(
+        key: key,
+        type: AppStatusType.expired,
+        label: label,
+        compact: compact,
+      );
 
-  const AppStatusBadge.suspended({Key? key, String? label, bool compact = false})
-      : this(key: key, type: AppStatusType.suspended, label: label, compact: compact);
+  const AppStatusBadge.suspended({
+    Key? key,
+    String? label,
+    bool compact = false,
+  }) : this(
+         key: key,
+         type: AppStatusType.suspended,
+         label: label,
+         compact: compact,
+       );
 
   const AppStatusBadge.served({Key? key, String? label, bool compact = false})
-      : this(key: key, type: AppStatusType.served, label: label, compact: compact);
+    : this(
+        key: key,
+        type: AppStatusType.served,
+        label: label,
+        compact: compact,
+      );
 
-  const AppStatusBadge.cancelled({Key? key, String? label, bool compact = false})
-      : this(key: key, type: AppStatusType.cancelled, label: label, compact: compact);
+  const AppStatusBadge.cancelled({
+    Key? key,
+    String? label,
+    bool compact = false,
+  }) : this(
+         key: key,
+         type: AppStatusType.cancelled,
+         label: label,
+         compact: compact,
+       );
 
   const AppStatusBadge.locked({Key? key, String? label, bool compact = false})
-      : this(key: key, type: AppStatusType.locked, label: label, compact: compact);
+    : this(
+        key: key,
+        type: AppStatusType.locked,
+        label: label,
+        compact: compact,
+      );
 
   const AppStatusBadge.unsaved({Key? key, String? label, bool compact = false})
-      : this(key: key, type: AppStatusType.unsaved, label: label, compact: compact);
+    : this(
+        key: key,
+        type: AppStatusType.unsaved,
+        label: label,
+        compact: compact,
+      );
 
   final AppStatusType type;
   final String? label;
@@ -118,21 +167,14 @@ class AppStatusBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: config.backgroundColor,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: config.borderColor,
-          width: 1,
-        ),
+        border: Border.all(color: config.borderColor, width: 1),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           if (displayIcon != null) ...[
-            Icon(
-              displayIcon,
-              size: iconSize,
-              color: config.foregroundColor,
-            ),
+            Icon(displayIcon, size: iconSize, color: config.foregroundColor),
             const SizedBox(width: 4),
           ],
           Text(
@@ -155,7 +197,7 @@ class AppStatusBadge extends StatelessWidget {
         return const _BadgeStyleConfig(
           defaultLabel: 'Active',
           backgroundColor: Color(0xFFECFDF5), // Emerald 50
-          borderColor: Color(0xFFA7F3D0),     // Emerald 200
+          borderColor: Color(0xFFA7F3D0), // Emerald 200
           foregroundColor: Color(0xFF047857), // Emerald 700
           defaultIcon: Icons.check_circle_outline,
         );
@@ -163,7 +205,7 @@ class AppStatusBadge extends StatelessWidget {
         return const _BadgeStyleConfig(
           defaultLabel: 'Inactive',
           backgroundColor: Color(0xFFF1F5F9), // Slate 100
-          borderColor: Color(0xFFCBD5E1),     // Slate 300
+          borderColor: Color(0xFFCBD5E1), // Slate 300
           foregroundColor: Color(0xFF475569), // Slate 600
           defaultIcon: Icons.remove_circle_outline,
         );
@@ -171,7 +213,7 @@ class AppStatusBadge extends StatelessWidget {
         return const _BadgeStyleConfig(
           defaultLabel: 'Expired',
           backgroundColor: Color(0xFFFEF2F2), // Red 50
-          borderColor: Color(0xFFFECACA),     // Red 200
+          borderColor: Color(0xFFFECACA), // Red 200
           foregroundColor: Color(0xFFB91C1C), // Red 700
           defaultIcon: Icons.error_outline,
         );
@@ -179,7 +221,7 @@ class AppStatusBadge extends StatelessWidget {
         return const _BadgeStyleConfig(
           defaultLabel: 'Suspended',
           backgroundColor: Color(0xFFFFFBEB), // Amber 50
-          borderColor: Color(0xFFFDE68A),     // Amber 200
+          borderColor: Color(0xFFFDE68A), // Amber 200
           foregroundColor: Color(0xFFB45309), // Amber 700
           defaultIcon: Icons.pause_circle_outline,
         );
@@ -187,7 +229,7 @@ class AppStatusBadge extends StatelessWidget {
         return const _BadgeStyleConfig(
           defaultLabel: 'Served',
           backgroundColor: Color(0xFFEFF6FF), // Blue 50
-          borderColor: Color(0xFFBFDBFE),     // Blue 200
+          borderColor: Color(0xFFBFDBFE), // Blue 200
           foregroundColor: Color(0xFF1D4ED8), // Blue 700
           defaultIcon: Icons.task_alt,
         );
@@ -195,7 +237,7 @@ class AppStatusBadge extends StatelessWidget {
         return const _BadgeStyleConfig(
           defaultLabel: 'Cancelled',
           backgroundColor: Color(0xFFFEE2E2), // Rose 100
-          borderColor: Color(0xFFFCA5A5),     // Rose 300
+          borderColor: Color(0xFFFCA5A5), // Rose 300
           foregroundColor: Color(0xFF991B1B), // Rose 800
           defaultIcon: Icons.cancel_outlined,
         );
@@ -203,7 +245,7 @@ class AppStatusBadge extends StatelessWidget {
         return const _BadgeStyleConfig(
           defaultLabel: 'Locked',
           backgroundColor: Color(0xFFF3E8FF), // Purple 100
-          borderColor: Color(0xFFDDD6FE),     // Purple 200
+          borderColor: Color(0xFFDDD6FE), // Purple 200
           foregroundColor: Color(0xFF6D28D9), // Purple 700
           defaultIcon: Icons.lock_outline,
         );
@@ -211,7 +253,7 @@ class AppStatusBadge extends StatelessWidget {
         return const _BadgeStyleConfig(
           defaultLabel: 'Unsaved',
           backgroundColor: Color(0xFFFFF7ED), // Orange 50
-          borderColor: Color(0xFFFED7AA),     // Orange 200
+          borderColor: Color(0xFFFED7AA), // Orange 200
           foregroundColor: Color(0xFFC2410C), // Orange 700
           defaultIcon: Icons.edit_note,
         );

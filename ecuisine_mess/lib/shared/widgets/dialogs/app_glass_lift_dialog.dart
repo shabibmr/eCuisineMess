@@ -185,10 +185,8 @@ class _AppHoverLiftState extends State<AppHoverLift> {
         tween: Tween<double>(begin: 0, end: dy),
         duration: reduce ? Duration.zero : kGlassLiftHoverDuration,
         curve: Curves.easeOut,
-        builder: (context, value, child) => Transform.translate(
-          offset: Offset(0, value),
-          child: child,
-        ),
+        builder: (context, value, child) =>
+            Transform.translate(offset: Offset(0, value), child: child),
         child: widget.child,
       ),
     );
@@ -213,10 +211,7 @@ Future<T?> showAppGlassLiftDialog<T>({
       exitDuration: reduce ? Duration.zero : kGlassLiftExitDuration,
       pageBuilder: (ctx, animation, secondaryAnimation) {
         return capturedThemes.wrap(
-          AppGlassLiftScope(
-            animation: animation,
-            child: builder(ctx),
-          ),
+          AppGlassLiftScope(animation: animation, child: builder(ctx)),
         );
       },
       barrierDismissible: barrierDismissible,

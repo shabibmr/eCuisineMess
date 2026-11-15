@@ -27,7 +27,8 @@ class DualPaneList<T> extends StatefulWidget {
   final String Function(T item)? itemSubtitle;
   final String Function(T item)? itemCategory;
   final Widget Function(T item)? availableTrailing;
-  final Widget Function(BuildContext context, T item, int index)? mappedTrailing;
+  final Widget Function(BuildContext context, T item, int index)?
+  mappedTrailing;
   final ValueChanged<List<T>> onAdd;
   final ValueChanged<List<T>> onRemove;
   final VoidCallback? onAddAll;
@@ -49,7 +50,7 @@ class _DualPaneListState<T> extends State<DualPaneList<T>> {
 
   @override
   void dispose() {
-    _availableSearchCtrl.dispose() ;
+    _availableSearchCtrl.dispose();
     _mappedSearchCtrl.dispose();
     super.dispose();
   }
@@ -163,11 +164,17 @@ class _DualPaneListState<T> extends State<DualPaneList<T>> {
               ? DropdownButton<String?>(
                   value: _selectedCategory,
                   isDense: true,
-                  hint: const Text('All Categories', style: TextStyle(fontSize: 12)),
+                  hint: const Text(
+                    'All Categories',
+                    style: TextStyle(fontSize: 12),
+                  ),
                   items: [
                     const DropdownMenuItem<String?>(
                       value: null,
-                      child: Text('All Categories', style: TextStyle(fontSize: 12)),
+                      child: Text(
+                        'All Categories',
+                        style: TextStyle(fontSize: 12),
+                      ),
                     ),
                     ...categories.map(
                       (c) => DropdownMenuItem<String?>(
@@ -204,7 +211,9 @@ class _DualPaneListState<T> extends State<DualPaneList<T>> {
                 tooltip: 'Add',
                 onPressed: () {
                   widget.onAdd([item]);
-                  setState(() => _selectedAvailableIds.remove(widget.itemId(item)));
+                  setState(
+                    () => _selectedAvailableIds.remove(widget.itemId(item)),
+                  );
                 },
               ),
           selectAll: () {
@@ -246,7 +255,11 @@ class _DualPaneListState<T> extends State<DualPaneList<T>> {
               return widget.mappedTrailing!(context, item, index);
             }
             return IconButton(
-              icon: const Icon(Icons.remove_circle_outline, size: 20, color: Colors.red),
+              icon: const Icon(
+                Icons.remove_circle_outline,
+                size: 20,
+                color: Colors.red,
+              ),
               tooltip: 'Remove',
               onPressed: () {
                 widget.onRemove([item]);
@@ -273,13 +286,17 @@ class _DualPaneListState<T> extends State<DualPaneList<T>> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     ElevatedButton.icon(
-                      onPressed: _selectedAvailableIds.isNotEmpty ? _handleAddSelected : null,
+                      onPressed: _selectedAvailableIds.isNotEmpty
+                          ? _handleAddSelected
+                          : null,
                       icon: const Icon(Icons.arrow_downward, size: 16),
                       label: const Text('Add'),
                     ),
                     const SizedBox(width: 8),
                     ElevatedButton.icon(
-                      onPressed: _selectedMappedIds.isNotEmpty ? _handleRemoveSelected : null,
+                      onPressed: _selectedMappedIds.isNotEmpty
+                          ? _handleRemoveSelected
+                          : null,
                       icon: const Icon(Icons.arrow_upward, size: 16),
                       label: const Text('Remove'),
                     ),
@@ -289,7 +306,9 @@ class _DualPaneListState<T> extends State<DualPaneList<T>> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     FilledButton(
-                      onPressed: _selectedAvailableIds.isNotEmpty ? _handleAddSelected : null,
+                      onPressed: _selectedAvailableIds.isNotEmpty
+                          ? _handleAddSelected
+                          : null,
                       style: FilledButton.styleFrom(
                         shape: const CircleBorder(),
                         padding: const EdgeInsets.all(12),
@@ -298,7 +317,9 @@ class _DualPaneListState<T> extends State<DualPaneList<T>> {
                     ),
                     const SizedBox(height: 8),
                     FilledButton.tonal(
-                      onPressed: _selectedMappedIds.isNotEmpty ? _handleRemoveSelected : null,
+                      onPressed: _selectedMappedIds.isNotEmpty
+                          ? _handleRemoveSelected
+                          : null,
                       style: FilledButton.styleFrom(
                         shape: const CircleBorder(),
                         padding: const EdgeInsets.all(12),
@@ -312,7 +333,10 @@ class _DualPaneListState<T> extends State<DualPaneList<T>> {
                         shape: const CircleBorder(),
                         padding: const EdgeInsets.all(8),
                       ),
-                      child: const Icon(Icons.keyboard_double_arrow_right, size: 18),
+                      child: const Icon(
+                        Icons.keyboard_double_arrow_right,
+                        size: 18,
+                      ),
                     ),
                     const SizedBox(height: 8),
                     OutlinedButton(
@@ -321,7 +345,10 @@ class _DualPaneListState<T> extends State<DualPaneList<T>> {
                         shape: const CircleBorder(),
                         padding: const EdgeInsets.all(8),
                       ),
-                      child: const Icon(Icons.keyboard_double_arrow_left, size: 18),
+                      child: const Icon(
+                        Icons.keyboard_double_arrow_left,
+                        size: 18,
+                      ),
                     ),
                   ],
                 ),
@@ -382,19 +409,29 @@ class _DualPaneListState<T> extends State<DualPaneList<T>> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
             decoration: BoxDecoration(
-              color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.35),
-              borderRadius: const BorderRadius.vertical(top: Radius.circular(9)),
+              color: theme.colorScheme.surfaceContainerHighest.withValues(
+                alpha: 0.35,
+              ),
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(9),
+              ),
             ),
             child: Row(
               children: [
                 Expanded(
                   child: Text(
                     title,
-                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
                     color: theme.colorScheme.primaryContainer,
                     borderRadius: BorderRadius.circular(12),
@@ -433,7 +470,10 @@ class _DualPaneListState<T> extends State<DualPaneList<T>> {
                               },
                             )
                           : null,
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 8,
+                      ),
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
@@ -468,7 +508,10 @@ class _DualPaneListState<T> extends State<DualPaneList<T>> {
                         padding: const EdgeInsets.symmetric(horizontal: 6),
                       ),
                       onPressed: items.isEmpty ? null : selectAll,
-                      child: const Text('Select All', style: TextStyle(fontSize: 11)),
+                      child: const Text(
+                        'Select All',
+                        style: TextStyle(fontSize: 11),
+                      ),
                     ),
                     if (selectedIds.isNotEmpty)
                       TextButton(
@@ -477,7 +520,10 @@ class _DualPaneListState<T> extends State<DualPaneList<T>> {
                           padding: const EdgeInsets.symmetric(horizontal: 6),
                         ),
                         onPressed: clearSelection,
-                        child: const Text('Clear', style: TextStyle(fontSize: 11)),
+                        child: const Text(
+                          'Clear',
+                          style: TextStyle(fontSize: 11),
+                        ),
                       ),
                   ],
                 ),
@@ -507,9 +553,14 @@ class _DualPaneListState<T> extends State<DualPaneList<T>> {
                         onDoubleTap: () => onItemDoubleTap(item),
                         child: Container(
                           color: isSelected
-                              ? theme.colorScheme.primaryContainer.withValues(alpha: 0.25)
+                              ? theme.colorScheme.primaryContainer.withValues(
+                                  alpha: 0.25,
+                                )
                               : null,
-                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 8,
+                          ),
                           child: Row(
                             children: [
                               Checkbox(

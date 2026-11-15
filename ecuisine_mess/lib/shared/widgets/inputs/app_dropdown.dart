@@ -2,11 +2,7 @@ import 'package:flutter/material.dart';
 
 /// An item descriptor for [AppDropdown].
 class AppDropdownItem<T> {
-  const AppDropdownItem({
-    required this.value,
-    required this.label,
-    this.icon,
-  });
+  const AppDropdownItem({required this.value, required this.label, this.icon});
 
   final T value;
   final String label;
@@ -78,9 +74,7 @@ class AppDropdown<T> extends StatelessWidget {
           value: null,
           child: Text(
             placeholderLabel!,
-            style: TextStyle(
-              color: Theme.of(context).hintColor,
-            ),
+            style: TextStyle(color: Theme.of(context).hintColor),
           ),
         ),
       );
@@ -98,10 +92,7 @@ class AppDropdown<T> extends StatelessWidget {
                 const SizedBox(width: 8),
               ],
               Flexible(
-                child: Text(
-                  item.label,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                child: Text(item.label, overflow: TextOverflow.ellipsis),
               ),
             ],
           ),
@@ -124,10 +115,7 @@ class AppDropdown<T> extends StatelessWidget {
     );
 
     if (width != null) {
-      return SizedBox(
-        width: width,
-        child: field,
-      );
+      return SizedBox(width: width, child: field);
     }
 
     return field;

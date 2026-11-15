@@ -5,8 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('AppSeparatedListCard Tests', () {
-    testWidgets('renders Card with separated items and dividers',
-        (tester) async {
+    testWidgets('renders Card with separated items and dividers', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -27,8 +28,9 @@ void main() {
   });
 
   group('AppKpiCard Tests', () {
-    testWidgets('renders label, value, caption, and responds to onTap',
-        (tester) async {
+    testWidgets('renders label, value, caption, and responds to onTap', (
+      tester,
+    ) async {
       var tapped = false;
 
       await tester.pumpWidget(

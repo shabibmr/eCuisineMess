@@ -63,7 +63,8 @@ class AppConfirmDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final headerIcon = icon ??
+    final headerIcon =
+        icon ??
         (isDestructive ? Icons.warning_amber_rounded : Icons.help_outline);
 
     return AppGlassLiftShell(

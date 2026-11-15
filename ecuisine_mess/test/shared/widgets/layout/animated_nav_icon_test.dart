@@ -48,7 +48,9 @@ void main() {
 
       final scaleTransforms = tester
           .widgetList<Transform>(transformFinder)
-          .where((t) => t.transform.storage[0] == t.transform.storage[5]) // scale matrix
+          .where(
+            (t) => t.transform.storage[0] == t.transform.storage[5],
+          ) // scale matrix
           .toList();
 
       expect(scaleTransforms.isNotEmpty, isTrue);
@@ -61,10 +63,7 @@ void main() {
         const MaterialApp(
           home: Scaffold(
             body: Center(
-              child: AnimatedNavIcon(
-                icon: Icons.dashboard,
-                isSelected: true,
-              ),
+              child: AnimatedNavIcon(icon: Icons.dashboard, isSelected: true),
             ),
           ),
         ),
@@ -92,15 +91,14 @@ void main() {
       expect(scaleTransforms.last.transform.storage[0], greaterThan(1.0));
     });
 
-    testWidgets('scales up on mouse hover and restores on exit', (tester) async {
+    testWidgets('scales up on mouse hover and restores on exit', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(
             body: Center(
-              child: AnimatedNavIcon(
-                icon: Icons.restaurant,
-                isSelected: false,
-              ),
+              child: AnimatedNavIcon(icon: Icons.restaurant, isSelected: false),
             ),
           ),
         ),
@@ -147,10 +145,7 @@ void main() {
           child: MaterialApp(
             home: Scaffold(
               body: Center(
-                child: AnimatedNavIcon(
-                  icon: Icons.analytics,
-                  isSelected: true,
-                ),
+                child: AnimatedNavIcon(icon: Icons.analytics, isSelected: true),
               ),
             ),
           ),

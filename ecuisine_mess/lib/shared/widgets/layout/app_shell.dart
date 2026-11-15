@@ -5,10 +5,10 @@ import 'package:ecuisine_mess/core/router/app_routes.dart';
 import 'package:ecuisine_mess/core/router/nav_destinations.dart';
 import 'package:ecuisine_mess/core/services/app_update_service.dart';
 import 'package:ecuisine_mess/features/auth/presentation/bloc/auth_bloc.dart';
-import 'package:ecuisine_mess/features/email/presentation/widgets/smtp_settings_dialog.dart';
 import 'package:ecuisine_mess/features/settings/presentation/widgets/printer_settings_dialog.dart';
 import 'package:ecuisine_mess/features/settings/presentation/widgets/server_settings_dialog.dart';
 import 'package:ecuisine_mess/features/update/presentation/update_dialog.dart';
+import 'package:ecuisine_mess/shared/widgets/fun/bouncing_ball_overlay.dart';
 import 'package:ecuisine_mess/shared/widgets/layout/animated_nav_icon.dart';
 import 'package:ecuisine_mess/shared/widgets/layout/user_account_menu.dart';
 import 'package:flutter/material.dart';
@@ -24,6 +24,10 @@ class AppShell extends StatefulWidget {
 }
 
 class _AppShellState extends State<AppShell> {
+  final _brandKey = GlobalKey();
+  final _stackKey = GlobalKey();
+  Offset? _ballSpawn;
+
   @override
   void initState() {
     super.initState();
@@ -66,56 +70,65 @@ class _AppShellState extends State<AppShell> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
 
-    return Scaffold(
+    final scaffold = Scaffold(
       appBar: AppBar(
         toolbarHeight: 64,
         titleSpacing: 20,
-        title: Row(
-          children: [
-            Container(
-              width: 34,
-              height: 34,
-              decoration: BoxDecoration(
-                color: scheme.primaryContainer,
-                borderRadius: BorderRadius.circular(9),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: Image.asset(
-                'assets/images/logo_dark.jpg',
-                fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => Icon(
-                  Icons.restaurant_rounded,
-                  color: scheme.primary,
-                  size: 20,
-                ),
-              ),
-            ),
-            const SizedBox(width: 12),
-            const Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        title: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: GestureDetector(
+            key: _brandKey,
+            onTap: _toggleBall,
+            child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text('eCuisine'),
-                Text(
-                  'MESS MANAGEMENT',
-                  style: TextStyle(
-                    fontSize: 9,
-                    letterSpacing: 1.2,
-                    fontWeight: FontWeight.w700,
-                    color: Color(0xFF64748B),
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: scheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(9),
                   ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Image.asset(
+                    'assets/images/logo_dark.jpg',
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => Icon(
+                      Icons.restaurant_rounded,
+                      color: scheme.primary,
+                      size: 20,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                const Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text('eCuisine'),
+                    Text(
+                      'MESS MANAGEMENT',
+                      style: TextStyle(
+                        fontSize: 9,
+                        letterSpacing: 1.2,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF64748B),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
-          ],
+          ),
         ),
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 16),
             child: BlocBuilder<AuthBloc, AuthState>(
               builder: (context, state) {
-                final name =
-                    state is Authenticated ? state.user.displayName : 'User';
+                final name = state is Authenticated
+                    ? state.user.displayName
+                    : 'User';
                 return UserAccountMenu(
                   displayName: name,
                   onSelected: (action) => _onAccountAction(context, action),
@@ -138,10 +151,7 @@ class _AppShellState extends State<AppShell> {
             destinations: [
               for (final dest in kRailDestinations)
                 NavigationRailDestination(
-                  icon: AnimatedNavIcon(
-                    icon: dest.icon,
-                    isSelected: false,
-                  ),
+                  icon: AnimatedNavIcon(icon: dest.icon, isSelected: false),
                   selectedIcon: AnimatedNavIcon(
                     icon: dest.selectedIcon ?? dest.icon,
                     isSelected: true,
@@ -150,15 +160,38 @@ class _AppShellState extends State<AppShell> {
                 ),
             ],
           ),
-          VerticalDivider(
-            width: 1,
-            thickness: 1,
-            color: scheme.outlineVariant,
-          ),
+          VerticalDivider(width: 1, thickness: 1, color: scheme.outlineVariant),
           Expanded(child: widget.navigationShell),
         ],
       ),
     );
+
+    return Stack(
+      key: _stackKey,
+      children: [
+        scaffold,
+        if (_ballSpawn != null)
+          Positioned.fill(child: BouncingBallOverlay(spawnAt: _ballSpawn!)),
+      ],
+    );
+  }
+
+  /// Easter egg: tapping the brand title releases a bouncing ball from it;
+  /// tapping again puts it away.
+  void _toggleBall() {
+    if (_ballSpawn != null) {
+      setState(() => _ballSpawn = null);
+      return;
+    }
+    final brand = _brandKey.currentContext?.findRenderObject() as RenderBox?;
+    final stack = _stackKey.currentContext?.findRenderObject() as RenderBox?;
+    if (brand == null || stack == null) return;
+    setState(() {
+      _ballSpawn = brand.localToGlobal(
+        brand.size.centerRight(Offset.zero),
+        ancestor: stack,
+      );
+    });
   }
 
   void _onAccountAction(BuildContext context, UserAccountMenuAction action) {
@@ -169,8 +202,6 @@ class _AppShellState extends State<AppShell> {
         context.goNamed(AppRoutes.mealTimes.name);
       case UserAccountMenuAction.itemCategories:
         context.goNamed(AppRoutes.itemCategories.name);
-      case UserAccountMenuAction.smtp:
-        showSmtpSettingsDialog(context);
       case UserAccountMenuAction.updates:
         unawaited(_checkForUpdates(manual: true));
       case UserAccountMenuAction.printer:

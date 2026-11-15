@@ -4,8 +4,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('AppStatusBadge Tests', () {
-    testWidgets('renders all status types with correct default labels',
-        (tester) async {
+    testWidgets('renders all status types with correct default labels', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         const MaterialApp(
           home: Scaffold(

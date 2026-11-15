@@ -61,8 +61,8 @@ class AppSeparatedListCard extends StatelessWidget {
         shrinkWrap: shrinkWrap,
         padding: padding ?? EdgeInsets.zero,
         itemCount: itemCount,
-        separatorBuilder: separatorBuilder ??
-            (context, index) => const Divider(height: 1),
+        separatorBuilder:
+            separatorBuilder ?? (context, index) => const Divider(height: 1),
         itemBuilder: itemBuilder,
       ),
     );

@@ -31,7 +31,6 @@ void main() {
     expect(find.text('Organization'), findsOneWidget);
     expect(find.text('Meal Times'), findsOneWidget);
     expect(find.text('Item Categories'), findsOneWidget);
-    expect(find.text('Email & SMTP Settings'), findsOneWidget);
     expect(find.text('Check for Updates'), findsOneWidget);
     expect(find.text('Printer Settings'), findsOneWidget);
     expect(find.text('Server Connection'), findsOneWidget);

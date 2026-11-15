@@ -45,10 +45,11 @@ class MasterPage extends StatelessWidget {
                   children: [
                     Text(
                       title,
-                      style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -0.4,
-                      ),
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.4,
+                          ),
                     ),
                     if (subtitle != null && subtitle!.isNotEmpty) ...[
                       const SizedBox(height: 3),
@@ -65,10 +66,7 @@ class MasterPage extends StatelessWidget {
               ...?actions,
             ],
           ),
-          if (toolbar != null) ...[
-            const SizedBox(height: 18),
-            toolbar!,
-          ],
+          if (toolbar != null) ...[const SizedBox(height: 18), toolbar!],
           const SizedBox(height: 18),
           Expanded(child: _body(context)),
         ],

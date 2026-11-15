@@ -6,7 +6,6 @@ import 'package:ecuisine_mess/core/di/injection.dart';
 import 'package:ecuisine_mess/core/logging/app_log.dart';
 import 'package:ecuisine_mess/core/services/firebase_initializer.dart';
 import 'package:ecuisine_mess/core/services/startup_coordinator.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 /// Set after [runApp] so a failure before the window exits with a log line.

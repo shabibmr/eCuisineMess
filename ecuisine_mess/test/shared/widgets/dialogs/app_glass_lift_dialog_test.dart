@@ -5,8 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('AppGlassLiftDialog', () {
-    testWidgets('enters with scale and fade, then settles at identity',
-        (tester) async {
+    testWidgets('enters with scale and fade, then settles at identity', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         MaterialApp(
           home: Scaffold(
@@ -45,7 +46,9 @@ void main() {
       expect(scales.last, closeTo(1.0, 0.02));
     });
 
-    testWidgets('reduced motion skips scale and uses fade only', (tester) async {
+    testWidgets('reduced motion skips scale and uses fade only', (
+      tester,
+    ) async {
       await tester.pumpWidget(
         MaterialApp(
           builder: (context, child) => MediaQuery(

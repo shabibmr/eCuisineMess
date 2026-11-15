@@ -13,10 +13,7 @@ Future<bool> showAppFormDialog({
     context: context,
     builder: (ctx) => AlertDialog(
       title: Text(title),
-      content: Form(
-        key: formKey,
-        child: body,
-      ),
+      content: Form(key: formKey, child: body),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx, false),

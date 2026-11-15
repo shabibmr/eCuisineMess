@@ -4,7 +4,6 @@ enum UserAccountMenuAction {
   organizations,
   mealTimes,
   itemCategories,
-  smtp,
   updates,
   printer,
   server,
@@ -48,17 +47,11 @@ class UserAccountMenu extends StatelessWidget {
         ),
         const PopupMenuItem(
           value: UserAccountMenuAction.organizations,
-          child: _MenuRow(
-            icon: Icons.business_outlined,
-            label: 'Organization',
-          ),
+          child: _MenuRow(icon: Icons.business_outlined, label: 'Organization'),
         ),
         const PopupMenuItem(
           value: UserAccountMenuAction.mealTimes,
-          child: _MenuRow(
-            icon: Icons.schedule_outlined,
-            label: 'Meal Times',
-          ),
+          child: _MenuRow(icon: Icons.schedule_outlined, label: 'Meal Times'),
         ),
         const PopupMenuItem(
           value: UserAccountMenuAction.itemCategories,
@@ -68,13 +61,6 @@ class UserAccountMenu extends StatelessWidget {
           ),
         ),
         const PopupMenuDivider(),
-        const PopupMenuItem(
-          value: UserAccountMenuAction.smtp,
-          child: _MenuRow(
-            icon: Icons.mail_outline_rounded,
-            label: 'Email & SMTP Settings',
-          ),
-        ),
         const PopupMenuItem(
           value: UserAccountMenuAction.updates,
           child: _MenuRow(
@@ -127,17 +113,10 @@ class UserAccountMenu extends StatelessWidget {
             const SizedBox(width: 7),
             Text(
               displayName,
-              style: const TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-              ),
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
             ),
             const SizedBox(width: 2),
-            Icon(
-              Icons.expand_more,
-              size: 18,
-              color: scheme.onSurfaceVariant,
-            ),
+            Icon(Icons.expand_more, size: 18, color: scheme.onSurfaceVariant),
           ],
         ),
       ),
@@ -146,11 +125,7 @@ class UserAccountMenu extends StatelessWidget {
 }
 
 class _MenuRow extends StatelessWidget {
-  const _MenuRow({
-    required this.icon,
-    required this.label,
-    this.color,
-  });
+  const _MenuRow({required this.icon, required this.label, this.color});
 
   final IconData icon;
   final String label;

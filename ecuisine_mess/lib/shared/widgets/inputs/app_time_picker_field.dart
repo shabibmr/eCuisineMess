@@ -64,8 +64,9 @@ class AppTimePickerField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final effectiveTime = value ?? parseTimeString(timeString);
-    final displayText =
-        effectiveTime != null ? formatTimeOfDay(effectiveTime) : '';
+    final displayText = effectiveTime != null
+        ? formatTimeOfDay(effectiveTime)
+        : '';
 
     final field = InkWell(
       onTap: enabled
@@ -106,10 +107,7 @@ class AppTimePickerField extends StatelessWidget {
     );
 
     if (width != null) {
-      return SizedBox(
-        width: width,
-        child: field,
-      );
+      return SizedBox(width: width, child: field);
     }
 
     return field;

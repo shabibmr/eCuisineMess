@@ -9,17 +9,14 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('AppPasswordField Tests', () {
-    testWidgets('obscures text by default and toggles visibility on icon tap',
-        (tester) async {
+    testWidgets('obscures text by default and toggles visibility on icon tap', (
+      tester,
+    ) async {
       final controller = TextEditingController(text: 'secret123');
 
       await tester.pumpWidget(
         MaterialApp(
-          home: Scaffold(
-            body: AppPasswordField(
-              controller: controller,
-            ),
-          ),
+          home: Scaffold(body: AppPasswordField(controller: controller)),
         ),
       );
 
@@ -29,8 +26,7 @@ void main() {
       await tester.tap(find.byType(IconButton));
       await tester.pump();
 
-      final updatedTextField =
-          tester.widget<TextField>(find.byType(TextField));
+      final updatedTextField = tester.widget<TextField>(find.byType(TextField));
       expect(updatedTextField.obscureText, isFalse);
     });
   });
@@ -60,8 +56,9 @@ void main() {
   });
 
   group('AppEmptyState Tests', () {
-    testWidgets('renders title, message, and executes CTA action',
-        (tester) async {
+    testWidgets('renders title, message, and executes CTA action', (
+      tester,
+    ) async {
       var triggered = false;
 
       await tester.pumpWidget(
@@ -78,7 +75,10 @@ void main() {
       );
 
       expect(find.text('No Items Found'), findsOneWidget);
-      expect(find.text('Get started by creating your first item'), findsOneWidget);
+      expect(
+        find.text('Get started by creating your first item'),
+        findsOneWidget,
+      );
       expect(find.text('Add Item'), findsOneWidget);
 
       await tester.tap(find.text('Add Item'));
