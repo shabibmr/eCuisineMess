@@ -43,6 +43,7 @@ class _OrganizationViewState extends State<_OrganizationView> {
   late final TextEditingController _currencyCtrl;
   late final TextEditingController _phoneCtrl;
   late final TextEditingController _emailCtrl;
+  late final TextEditingController _reportEmailCtrl;
   late final TextEditingController _contactCtrl;
   late final TextEditingController _websiteCtrl;
   late final TextEditingController _notesCtrl;
@@ -60,6 +61,7 @@ class _OrganizationViewState extends State<_OrganizationView> {
     _currencyCtrl = TextEditingController(text: 'AED');
     _phoneCtrl = TextEditingController();
     _emailCtrl = TextEditingController();
+    _reportEmailCtrl = TextEditingController();
     _contactCtrl = TextEditingController();
     _websiteCtrl = TextEditingController();
     _notesCtrl = TextEditingController();
@@ -75,6 +77,7 @@ class _OrganizationViewState extends State<_OrganizationView> {
     _currencyCtrl.dispose();
     _phoneCtrl.dispose();
     _emailCtrl.dispose();
+    _reportEmailCtrl.dispose();
     _contactCtrl.dispose();
     _websiteCtrl.dispose();
     _notesCtrl.dispose();
@@ -91,6 +94,7 @@ class _OrganizationViewState extends State<_OrganizationView> {
     _currencyCtrl.text = org?.currency ?? 'AED';
     _phoneCtrl.text = org?.phone ?? '';
     _emailCtrl.text = org?.email ?? '';
+    _reportEmailCtrl.text = org?.reportEmail ?? '';
     _contactCtrl.text = org?.contactPerson ?? '';
     _websiteCtrl.text = org?.website ?? '';
     _notesCtrl.text = org?.notes ?? '';
@@ -123,6 +127,9 @@ class _OrganizationViewState extends State<_OrganizationView> {
                   _phoneCtrl.text.trim().isEmpty ? null : _phoneCtrl.text.trim(),
               email:
                   _emailCtrl.text.trim().isEmpty ? null : _emailCtrl.text.trim(),
+              reportEmail: _reportEmailCtrl.text.trim().isEmpty
+                  ? null
+                  : _reportEmailCtrl.text.trim(),
               contactPerson: _contactCtrl.text.trim().isEmpty
                   ? null
                   : _contactCtrl.text.trim(),
@@ -322,6 +329,25 @@ class _OrganizationViewState extends State<_OrganizationView> {
                                     ),
                                   ),
                                 ],
+                              ),
+                              const SizedBox(height: 12),
+                              TextFormField(
+                                controller: _reportEmailCtrl,
+                                enabled: !submitting,
+                                decoration: const InputDecoration(
+                                  labelText: 'Report Email (To)',
+                                  hintText:
+                                      'Default recipients when emailing a report, comma-separated',
+                                  border: OutlineInputBorder(),
+                                ),
+                                validator: (v) {
+                                  final bad = (v ?? '')
+                                      .split(',')
+                                      .map((e) => e.trim())
+                                      .where((e) => e.isNotEmpty)
+                                      .any((e) => !e.contains('@'));
+                                  return bad ? 'Enter valid email(s)' : null;
+                                },
                               ),
                               const SizedBox(height: 12),
                               Row(

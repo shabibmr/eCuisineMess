@@ -11,6 +11,7 @@ class Organization extends Equatable {
     this.currency = 'AED',
     this.phone,
     this.email,
+    this.reportEmail,
     this.contactPerson,
     this.website,
     this.notes,
@@ -26,6 +27,9 @@ class Organization extends Equatable {
   final String currency;
   final String? phone;
   final String? email;
+
+  /// Default To address(es), comma-separated, when emailing reports.
+  final String? reportEmail;
   final String? contactPerson;
   final String? website;
   final String? notes;
@@ -42,6 +46,7 @@ class Organization extends Equatable {
         currency,
         phone,
         email,
+        reportEmail,
         contactPerson,
         website,
         notes,

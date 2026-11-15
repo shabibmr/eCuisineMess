@@ -20,6 +20,7 @@ class SaveOrganization extends UseCase<void, SaveOrganizationParams> {
       currency: params.currency,
       phone: params.phone,
       email: params.email,
+      reportEmail: params.reportEmail,
       contactPerson: params.contactPerson,
       website: params.website,
       notes: params.notes,
@@ -45,6 +46,7 @@ class SaveOrganizationParams extends Equatable {
     this.currency = 'AED',
     this.phone,
     this.email,
+    this.reportEmail,
     this.contactPerson,
     this.website,
     this.notes,
@@ -60,6 +62,7 @@ class SaveOrganizationParams extends Equatable {
   final String currency;
   final String? phone;
   final String? email;
+  final String? reportEmail;
   final String? contactPerson;
   final String? website;
   final String? notes;
@@ -76,6 +79,7 @@ class SaveOrganizationParams extends Equatable {
         currency,
         phone,
         email,
+        reportEmail,
         contactPerson,
         website,
         notes,

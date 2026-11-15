@@ -197,6 +197,7 @@ CREATE TABLE IF NOT EXISTS `mess_organizations` (
     `currency` VARCHAR(10) NOT NULL DEFAULT 'AED' COMMENT 'Default reporting/slip currency code (e.g. AED)',
     `phone` VARCHAR(30) NULL,
     `email` VARCHAR(100) NULL,
+    `report_email` VARCHAR(255) NULL COMMENT 'Default To address(es), comma-separated, when emailing reports',
     `contact_person` VARCHAR(100) NULL,
     `website` VARCHAR(150) NULL,
     `notes` VARCHAR(255) NULL,

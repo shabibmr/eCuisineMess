@@ -8,64 +8,84 @@ import 'package:pdf/widgets.dart' as pw;
 class ReportTableFiles {
   const ReportTableFiles._();
 
-  static List<int> xlsx(List<int> csvBytes, {required String sheetName}) {
-    final rows = parsePipeCsv(csvBytes);
-    final sheet = _sheetXml(rows);
-    final safeName = _sheetName(sheetName);
+  static List<int> xlsx(List<int> csvBytes, {required String sheetName}) =>
+      workbook([(name: sheetName, csvBytes: csvBytes)]);
+
+  /// One workbook with a sheet per pipe-delimited CSV, in order.
+  static List<int> workbook(List<({String name, List<int> csvBytes})> sheets) =>
+      workbookFromRows([
+        for (final s in sheets) (name: s.name, rows: parsePipeCsv(s.csvBytes)),
+      ]);
+
+  /// One workbook with a sheet per table of rows (first row is the header).
+  static List<int> workbookFromRows(
+    List<({String name, List<List<String>> rows})> sheets,
+  ) {
+    if (sheets.isEmpty) throw ArgumentError('At least one sheet is required');
+    final names = <String>[];
+    for (final s in sheets) {
+      var name = _sheetName(s.name);
+      // Excel sheet names are unique, case-insensitively.
+      var n = 2;
+      while (names.any((e) => e.toLowerCase() == name.toLowerCase())) {
+        final suffix = ' ($n)';
+        final base = _sheetName(s.name);
+        name =
+            base.substring(0, base.length.clamp(0, 31 - suffix.length)) +
+            suffix;
+        n++;
+      }
+      names.add(name);
+    }
     final archive = Archive()
       ..addFile(
-        ArchiveFile.string(
-          '[Content_Types].xml',
-          '''
+        ArchiveFile.string('[Content_Types].xml', '''
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
   <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
   <Default Extension="xml" ContentType="application/xml"/>
   <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
-  <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+${[for (var i = 1; i <= sheets.length; i++) '  <Override PartName="/xl/worksheets/sheet$i.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'].join('\n')}
   <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
 </Types>
-''',
-        ),
+'''),
       )
       ..addFile(
-        ArchiveFile.string(
-          '_rels/.rels',
-          '''
+        ArchiveFile.string('_rels/.rels', '''
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
   <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
 </Relationships>
-''',
-        ),
+'''),
       )
       ..addFile(
-        ArchiveFile.string(
-          'xl/workbook.xml',
-          '''
+        ArchiveFile.string('xl/workbook.xml', '''
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
   <sheets>
-    <sheet name="${_xml(safeName)}" sheetId="1" r:id="rId1"/>
+${[for (var i = 0; i < names.length; i++) '    <sheet name="${_xml(names[i])}" sheetId="${i + 1}" r:id="rId${i + 1}"/>'].join('\n')}
   </sheets>
 </workbook>
-''',
-        ),
+'''),
       )
       ..addFile(
-        ArchiveFile.string(
-          'xl/_rels/workbook.xml.rels',
-          '''
+        ArchiveFile.string('xl/_rels/workbook.xml.rels', '''
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
-  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
-  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+${[for (var i = 1; i <= sheets.length; i++) '  <Relationship Id="rId$i" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet$i.xml"/>'].join('\n')}
+  <Relationship Id="rId${sheets.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
 </Relationships>
-''',
-        ),
+'''),
       )
-      ..addFile(ArchiveFile.string('xl/styles.xml', _stylesXml))
-      ..addFile(ArchiveFile.string('xl/worksheets/sheet1.xml', sheet));
+      ..addFile(ArchiveFile.string('xl/styles.xml', _stylesXml));
+    for (var i = 0; i < sheets.length; i++) {
+      archive.addFile(
+        ArchiveFile.string(
+          'xl/worksheets/sheet${i + 1}.xml',
+          _sheetXml(sheets[i].rows),
+        ),
+      );
+    }
     return ZipEncoder().encodeBytes(archive);
   }
 
@@ -190,7 +210,9 @@ class ReportTableFiles {
       for (var c = 0; c < table[r].length; c++) {
         final ref = '${_column(c)}$rowNumber';
         buffer
-          ..write('<c r="$ref" t="inlineStr"$style><is><t xml:space="preserve">')
+          ..write(
+            '<c r="$ref" t="inlineStr"$style><is><t xml:space="preserve">',
+          )
           ..write(_xml(_excelText(table[r][c])))
           ..write('</t></is></c>');
       }
@@ -217,10 +239,8 @@ class ReportTableFiles {
     return cleaned.length <= 31 ? cleaned : cleaned.substring(0, 31);
   }
 
-  static String _excelText(String value) => value.replaceAll(
-    RegExp(r'[\u0000-\u0008\u000B\u000C\u000E-\u001F]'),
-    '',
-  );
+  static String _excelText(String value) =>
+      value.replaceAll(RegExp(r'[\u0000-\u0008\u000B\u000C\u000E-\u001F]'), '');
 
   static String _xml(String value) => value
       .replaceAll('&', '&amp;')

@@ -90,13 +90,13 @@ Simple filter params, no envelope for now (plain JSON array). Reports return arr
 
 ## 4b. Organizations
 
-Organization JSON: `{id, org_name, trn, address, address_to_print, address_to_print_arabic, currency, phone, email, contact_person, website, notes, is_active, created_at, updated_at}`.
+Organization JSON: `{id, org_name, trn, address, address_to_print, address_to_print_arabic, currency, phone, email, report_email, contact_person, website, notes, is_active, created_at, updated_at}`.
 
 | Status | Method | Path | Request / Response |
 |---|---|---|---|
 | ✅ | GET | `/organizations?search=&include_inactive=0` | `[{...organization}]` (active only by default; search matches name, TRN, phone, email) |
 | ✅ | GET | `/organizations/{id}` | single organization object |
-| ✅ | POST | `/organizations` | `{org_name, trn?, address?, address_to_print?, address_to_print_arabic?, currency="AED", phone?, email?, contact_person?, website?, notes?, is_active=1}` → `{id, message}` |
+| ✅ | POST | `/organizations` | `{org_name, trn?, address?, address_to_print?, address_to_print_arabic?, currency="AED", phone?, email?, report_email?, contact_person?, website?, notes?, is_active=1}` → `{id, message}` |
 | ✅ | PUT | `/organizations/{id}` | partial update |
 | ✅ | DELETE | `/organizations/{id}` | deletes organization |
 

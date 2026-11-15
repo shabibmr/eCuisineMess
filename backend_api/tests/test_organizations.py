@@ -17,6 +17,7 @@ def test_organization_crud(client):
         "currency": "AED",
         "phone": "+971 4 000 0000",
         "email": f"test_{unique_suffix}@example.com",
+        "report_email": "reports@example.com, audit@example.com",
         "contact_person": "Jane Doe",
         "website": "https://testorg.example.com",
         "notes": "Sample test organization",
@@ -38,6 +39,7 @@ def test_organization_crud(client):
     org_data = get_res.json()
     assert org_data["org_name"] == org_name
     assert org_data["trn"] == trn
+    assert org_data["report_email"] == "reports@example.com, audit@example.com"
     assert org_data["address_to_print"] == "Test Org Header Ltd\nDubai, UAE"
     assert org_data["address_to_print_arabic"] == "شركة الاختبار ذ.م.م\nدبي، الإمارات"
     assert org_data["currency"] == "AED"

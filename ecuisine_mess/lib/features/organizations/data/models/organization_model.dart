@@ -11,6 +11,7 @@ class OrganizationModel {
     this.currency = 'AED',
     this.phone,
     this.email,
+    this.reportEmail,
     this.contactPerson,
     this.website,
     this.notes,
@@ -26,6 +27,7 @@ class OrganizationModel {
   final String currency;
   final String? phone;
   final String? email;
+  final String? reportEmail;
   final String? contactPerson;
   final String? website;
   final String? notes;
@@ -42,6 +44,7 @@ class OrganizationModel {
       currency: json['currency']?.toString() ?? 'AED',
       phone: json['phone']?.toString(),
       email: json['email']?.toString(),
+      reportEmail: json['report_email']?.toString(),
       contactPerson: json['contact_person']?.toString(),
       website: json['website']?.toString(),
       notes: json['notes']?.toString(),
@@ -58,6 +61,7 @@ class OrganizationModel {
         'currency': currency,
         'phone': phone,
         'email': email,
+        'report_email': reportEmail,
         'contact_person': contactPerson,
         'website': website,
         'notes': notes,
@@ -73,6 +77,7 @@ class OrganizationModel {
         'currency': currency,
         'phone': phone,
         'email': email,
+        'report_email': reportEmail,
         'contact_person': contactPerson,
         'website': website,
         'notes': notes,
@@ -89,6 +94,7 @@ class OrganizationModel {
         currency: currency,
         phone: phone,
         email: email,
+        reportEmail: reportEmail,
         contactPerson: contactPerson,
         website: website,
         notes: notes,
@@ -106,6 +112,7 @@ class OrganizationModel {
         currency: entity.currency,
         phone: entity.phone,
         email: entity.email,
+        reportEmail: entity.reportEmail,
         contactPerson: entity.contactPerson,
         website: entity.website,
         notes: entity.notes,

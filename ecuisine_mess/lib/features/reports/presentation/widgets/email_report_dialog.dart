@@ -1,6 +1,8 @@
+import 'package:ecuisine_mess/core/di/injection.dart';
 import 'package:ecuisine_mess/features/email/domain/entities/email_attachment.dart';
 import 'package:ecuisine_mess/features/email/domain/repositories/smtp_settings_repository.dart';
 import 'package:ecuisine_mess/features/email/domain/services/email_service.dart';
+import 'package:ecuisine_mess/features/organizations/domain/usecases/get_organizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -48,6 +50,7 @@ class _EmailReportDialogState extends State<EmailReportDialog> {
   late final TextEditingController _recipientsController;
   late final TextEditingController _notesController;
   bool _sending = false;
+  bool _edited = false;
 
   @override
   void initState() {
@@ -58,6 +61,23 @@ class _EmailReportDialogState extends State<EmailReportDialog> {
       text: defaultRecipients.join(', '),
     );
     _notesController = TextEditingController();
+    _prefillFromOrganization();
+  }
+
+  /// The organization's report email wins over the SMTP supervisor list,
+  /// unless the user has already typed something.
+  Future<void> _prefillFromOrganization() async {
+    try {
+      final orgs = await sl<GetOrganizations>()(
+        const GetOrganizationsParams(includeInactive: false),
+      );
+      final reportEmail = orgs.isEmpty ? null : orgs.first.reportEmail?.trim();
+      if (!mounted || reportEmail == null || reportEmail.isEmpty) return;
+      if (_edited) return;
+      _recipientsController.text = reportEmail;
+    } catch (_) {
+      // Keep the SMTP defaults when the organization can't be loaded.
+    }
   }
 
   @override
@@ -175,6 +195,7 @@ class _EmailReportDialogState extends State<EmailReportDialog> {
                   isDense: true,
                 ),
                 maxLines: 2,
+                onChanged: (_) => _edited = true,
                 validator: (v) =>
                     (v == null || v.trim().isEmpty) ? 'Recipient required' : null,
               ),

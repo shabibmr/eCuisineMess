@@ -25,7 +25,7 @@ erDiagram
   mess_bills    ||--o{ mess_bill_items : "bill_id (CASCADE)"
   mess_users    ||--o{ mess_user_sessions : "user_id (CASCADE)"
 
-  mess_organizations { char36 id PK; varchar org_name UK; varchar trn; text address; text address_to_print; text address_to_print_arabic; varchar currency; varchar phone; varchar email; varchar contact_person; varchar website; varchar notes; tinyint is_active }
+  mess_organizations { char36 id PK; varchar org_name UK; varchar trn; text address; text address_to_print; text address_to_print_arabic; varchar currency; varchar phone; varchar email; varchar report_email; varchar contact_person; varchar website; varchar notes; tinyint is_active }
   mess_meal_times { char36 id PK; char36 cuisine_id FK "UK with meal_type"; varchar meal_type; varchar name; time start_time; time end_time; tinyint is_active }
   mess_item_categories { char36 id PK; varchar category_name UK; int sort_order; tinyint is_active }
   mess_uoms { char36 id PK; varchar uom_name UK; int sort_order; tinyint is_active }

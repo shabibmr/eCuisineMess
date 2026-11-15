@@ -14,6 +14,7 @@ void main() {
         'currency': 'AED',
         'phone': '+971 4 123 4567',
         'email': 'catering@dituae.com',
+        'report_email': 'reports@dituae.com',
         'contact_person': 'Mess Manager',
         'website': 'https://dituae.com',
         'notes': 'Main catering contractor',
@@ -32,6 +33,7 @@ void main() {
       expect(entity.currency, 'AED');
       expect(entity.phone, '+971 4 123 4567');
       expect(entity.email, 'catering@dituae.com');
+      expect(entity.reportEmail, 'reports@dituae.com');
       expect(entity.contactPerson, 'Mess Manager');
       expect(entity.website, 'https://dituae.com');
       expect(entity.notes, 'Main catering contractor');

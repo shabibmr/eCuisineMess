@@ -58,8 +58,8 @@ def create_organization(data: OrganizationCreate):
     execute(
         """INSERT INTO mess_organizations (
             id, org_name, trn, address, address_to_print, address_to_print_arabic,
-            currency, phone, email, contact_person, website, notes, is_active
-        ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+            currency, phone, email, report_email, contact_person, website, notes, is_active
+        ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
         (
             oid,
             name,
@@ -70,6 +70,7 @@ def create_organization(data: OrganizationCreate):
             data.currency.strip().upper() if data.currency else "AED",
             data.phone.strip() if data.phone else None,
             data.email.strip() if data.email else None,
+            data.report_email.strip() if data.report_email else None,
             data.contact_person.strip() if data.contact_person else None,
             data.website.strip() if data.website else None,
             data.notes.strip() if data.notes else None,
@@ -101,6 +102,7 @@ def update_organization(org_id: str, data: OrganizationUpdate):
     currency = data.currency.strip().upper() if data.currency is not None else row["currency"]
     phone = data.phone.strip() if data.phone is not None else row["phone"]
     email = data.email.strip() if data.email is not None else row["email"]
+    report_email = data.report_email.strip() if data.report_email is not None else row["report_email"]
     contact_person = data.contact_person.strip() if data.contact_person is not None else row["contact_person"]
     website = data.website.strip() if data.website is not None else row["website"]
     notes = data.notes.strip() if data.notes is not None else row["notes"]
@@ -110,11 +112,11 @@ def update_organization(org_id: str, data: OrganizationUpdate):
         """UPDATE mess_organizations
            SET org_name = %s, trn = %s, address = %s, address_to_print = %s,
                address_to_print_arabic = %s, currency = %s, phone = %s,
-               email = %s, contact_person = %s, website = %s, notes = %s, is_active = %s
+               email = %s, report_email = %s, contact_person = %s, website = %s, notes = %s, is_active = %s
            WHERE id = %s""",
         (
             name, trn, address, address_to_print, address_to_print_arabic,
-            currency, phone, email, contact_person, website, notes, is_active,
+            currency, phone, email, report_email, contact_person, website, notes, is_active,
             org_id
         )
     )
