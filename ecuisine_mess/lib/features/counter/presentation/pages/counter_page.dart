@@ -3,7 +3,7 @@ import 'package:ecuisine_mess/core/router/app_routes.dart';
 import 'package:ecuisine_mess/core/shortcuts/counter_shortcuts.dart';
 import 'package:ecuisine_mess/core/utils/status.dart';
 import 'package:ecuisine_mess/features/counter/presentation/bloc/counter_bloc.dart';
-import 'package:ecuisine_mess/features/email/domain/repositories/smtp_settings_repository.dart';
+import 'package:ecuisine_mess/features/email/domain/services/report_recipient_service.dart';
 import 'package:ecuisine_mess/features/email/domain/services/email_service.dart';
 import 'package:ecuisine_mess/features/reports/presentation/day_close_email.dart';
 import 'package:ecuisine_mess/shared/cubit/meal_clock_cubit.dart';
@@ -159,7 +159,7 @@ class _CounterViewState extends State<_CounterView> {
   /// Emails today's reports to the report address after a confirmation.
   Future<void> _closeDay() async {
     final emailService = context.read<EmailService>();
-    final smtpSettings = context.read<SmtpSettingsRepository>();
+    final recipients = context.read<ReportRecipientService>();
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
@@ -193,7 +193,7 @@ class _CounterViewState extends State<_CounterView> {
       );
     final result = await sendDayCloseEmail(
       emailService: emailService,
-      smtpSettings: smtpSettings,
+      recipientService: recipients,
     );
     messenger
       ..hideCurrentSnackBar()

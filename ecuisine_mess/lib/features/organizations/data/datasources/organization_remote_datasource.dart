@@ -16,6 +16,8 @@ abstract interface class OrganizationRemoteDataSource {
 
   Future<void> updateOrganization(OrganizationModel model);
 
+  Future<void> updateReportEmail(String id, String reportEmail);
+
   Future<void> deleteOrganization(String id);
 }
 
@@ -82,6 +84,18 @@ class OrganizationRemoteDataSourceImpl
       await _client.dio.put<void>(
         ApiEndpoints.organization(model.id),
         data: model.toUpdateJson(),
+      );
+    } on DioException catch (e) {
+      throw _unwrap(e);
+    }
+  }
+
+  @override
+  Future<void> updateReportEmail(String id, String reportEmail) async {
+    try {
+      await _client.dio.put<void>(
+        ApiEndpoints.organization(id),
+        data: {'report_email': reportEmail},
       );
     } on DioException catch (e) {
       throw _unwrap(e);

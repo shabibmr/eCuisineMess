@@ -1,8 +1,6 @@
-import 'package:ecuisine_mess/core/di/injection.dart';
 import 'package:ecuisine_mess/features/email/domain/entities/email_attachment.dart';
-import 'package:ecuisine_mess/features/email/domain/repositories/smtp_settings_repository.dart';
 import 'package:ecuisine_mess/features/email/domain/services/email_service.dart';
-import 'package:ecuisine_mess/features/organizations/domain/usecases/get_organizations.dart';
+import 'package:ecuisine_mess/features/email/domain/services/report_recipient_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -50,33 +48,39 @@ class _EmailReportDialogState extends State<EmailReportDialog> {
   late final TextEditingController _recipientsController;
   late final TextEditingController _notesController;
   bool _sending = false;
+  bool _loadingRecipients = true;
   bool _edited = false;
+  String? _recipientNotice;
 
   @override
   void initState() {
     super.initState();
-    final settingsRepo = context.read<SmtpSettingsRepository>();
-    final defaultRecipients = settingsRepo.currentSettings.supervisorEmails;
-    _recipientsController = TextEditingController(
-      text: defaultRecipients.join(', '),
-    );
+    _recipientsController = TextEditingController();
     _notesController = TextEditingController();
-    _prefillFromOrganization();
+    _loadRecipients();
   }
 
-  /// The organization's report email wins over the SMTP supervisor list,
-  /// unless the user has already typed something.
-  Future<void> _prefillFromOrganization() async {
+  Future<void> _loadRecipients() async {
     try {
-      final orgs = await sl<GetOrganizations>()(
-        const GetOrganizationsParams(includeInactive: false),
-      );
-      final reportEmail = orgs.isEmpty ? null : orgs.first.reportEmail?.trim();
-      if (!mounted || reportEmail == null || reportEmail.isEmpty) return;
-      if (_edited) return;
-      _recipientsController.text = reportEmail;
+      final selection = await context.read<ReportRecipientService>().load();
+      if (!mounted) return;
+      if (!_edited) {
+        _recipientsController.text = selection.addresses.join(', ');
+      }
+      setState(() {
+        _loadingRecipients = false;
+        if (selection.organizationUnavailable) {
+          _recipientNotice = 'Organization recipients unavailable. Verify the addresses before sending.';
+        } else if (selection.addresses.isEmpty) {
+          _recipientNotice = 'No default recipients set. Add them in Email Settings.';
+        }
+      });
     } catch (_) {
-      // Keep the SMTP defaults when the organization can't be loaded.
+      if (!mounted) return;
+      setState(() {
+        _loadingRecipients = false;
+        _recipientNotice = 'Unable to load default recipients. Enter the addresses before sending.';
+      });
     }
   }
 
@@ -88,13 +92,11 @@ class _EmailReportDialogState extends State<EmailReportDialog> {
   }
 
   Future<void> _send() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_sending || _loadingRecipients || !_formKey.currentState!.validate()) {
+      return;
+    }
 
-    final recipients = _recipientsController.text
-        .split(',')
-        .map((s) => s.trim())
-        .where((s) => s.isNotEmpty)
-        .toList();
+    final recipients = parseReportRecipients(_recipientsController.text);
 
     if (recipients.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -185,6 +187,8 @@ class _EmailReportDialogState extends State<EmailReportDialog> {
                 style: const TextStyle(fontSize: 13, color: Colors.black54),
               ),
               const SizedBox(height: 16),
+              if (_loadingRecipients) const LinearProgressIndicator(),
+              if (_recipientNotice != null) Text(_recipientNotice!),
               TextFormField(
                 controller: _recipientsController,
                 decoration: const InputDecoration(
@@ -196,8 +200,7 @@ class _EmailReportDialogState extends State<EmailReportDialog> {
                 ),
                 maxLines: 2,
                 onChanged: (_) => _edited = true,
-                validator: (v) =>
-                    (v == null || v.trim().isEmpty) ? 'Recipient required' : null,
+                validator: (v) => validateReportRecipients(v ?? ''),
               ),
               const SizedBox(height: 12),
               TextFormField(
@@ -253,7 +256,7 @@ class _EmailReportDialogState extends State<EmailReportDialog> {
                 )
               : const Icon(Icons.send, size: 16),
           label: const Text('Send Email'),
-          onPressed: _sending ? null : _send,
+          onPressed: _sending || _loadingRecipients ? null : _send,
         ),
       ],
     );

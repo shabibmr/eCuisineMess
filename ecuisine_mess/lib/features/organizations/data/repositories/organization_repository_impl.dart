@@ -58,6 +58,15 @@ class OrganizationRepositoryImpl implements OrganizationRepository {
   }
 
   @override
+  Future<void> updateReportEmail(String id, String reportEmail) async {
+    try {
+      await _remote.updateReportEmail(id, reportEmail);
+    } on Object catch (e) {
+      throw mapException(e);
+    }
+  }
+
+  @override
   Future<void> deleteOrganization(String id) async {
     try {
       await _remote.deleteOrganization(id);

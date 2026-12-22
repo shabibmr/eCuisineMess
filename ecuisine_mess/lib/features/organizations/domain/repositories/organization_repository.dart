@@ -12,5 +12,8 @@ abstract interface class OrganizationRepository {
 
   Future<void> updateOrganization(Organization organization);
 
+  /// Update only the default report recipients, keeping other fields unchanged.
+  Future<void> updateReportEmail(String id, String reportEmail);
+
   Future<void> deleteOrganization(String id);
 }

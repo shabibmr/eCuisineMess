@@ -9,6 +9,8 @@ import 'package:ecuisine_mess/features/email/data/repositories/smtp_settings_rep
 import 'package:ecuisine_mess/features/email/data/services/mailer_email_service_impl.dart';
 import 'package:ecuisine_mess/features/email/domain/repositories/smtp_settings_repository.dart';
 import 'package:ecuisine_mess/features/email/domain/services/email_service.dart';
+import 'package:ecuisine_mess/features/email/domain/services/report_recipient_service.dart';
+import 'package:ecuisine_mess/features/organizations/domain/repositories/organization_repository.dart';
 import 'package:ecuisine_mess/features/email/presentation/bloc/email_bloc.dart';
 import 'package:ecuisine_mess/features/email/presentation/cubit/smtp_settings_cubit.dart';
 import 'package:flutter/material.dart';
@@ -26,6 +28,12 @@ class ECuisineMessApp extends StatelessWidget {
           create: (_) => SmtpSettingsRepositoryImpl(
             firestoreDataSource: SmtpFirestoreDataSourceImpl(),
             prefs: sl<SharedPreferences>(),
+          ),
+        ),
+        RepositoryProvider<ReportRecipientService>(
+          create: (context) => ReportRecipientService(
+            organizations: sl<OrganizationRepository>(),
+            smtpSettings: context.read<SmtpSettingsRepository>(),
           ),
         ),
         RepositoryProvider<EmailService>(

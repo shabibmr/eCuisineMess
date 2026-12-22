@@ -6,6 +6,7 @@ enum UserAccountMenuAction {
   itemCategories,
   updates,
   printer,
+  email,
   server,
   logout,
 }
@@ -73,6 +74,13 @@ class UserAccountMenu extends StatelessWidget {
           child: _MenuRow(
             icon: Icons.print_outlined,
             label: 'Printer Settings',
+          ),
+        ),
+        const PopupMenuItem(
+          value: UserAccountMenuAction.email,
+          child: _MenuRow(
+            icon: Icons.email_outlined,
+            label: 'Email Settings',
           ),
         ),
         const PopupMenuItem(
