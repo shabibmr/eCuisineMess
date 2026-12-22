@@ -4,6 +4,8 @@ class Member {
   final String rfidTag;
   final String? phone;
   final String? email;
+  final String? companyName;
+  final String? memberType;
   final String? cuisineId;
   final String? cuisineName;
   final String validityStart;
@@ -17,6 +19,8 @@ class Member {
     required this.rfidTag,
     this.phone,
     this.email,
+    this.companyName,
+    this.memberType,
     this.cuisineId,
     this.cuisineName,
     required this.validityStart,
@@ -32,6 +36,8 @@ class Member {
       rfidTag: json['rfid_tag']?.toString() ?? '',
       phone: json['phone']?.toString(),
       email: json['email']?.toString(),
+      companyName: json['company_name']?.toString(),
+      memberType: json['member_type']?.toString(),
       cuisineId: json['cuisine_id']?.toString(),
       cuisineName: json['cuisine_name']?.toString(),
       validityStart: json['validity_start']?.toString() ?? '',

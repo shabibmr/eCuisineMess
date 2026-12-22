@@ -7,6 +7,7 @@ import 'package:bloc_test/bloc_test.dart';
 import 'package:ecuisine_mess/core/di/injection.dart';
 import 'package:ecuisine_mess/core/error/failures.dart';
 import 'package:ecuisine_mess/core/utils/status.dart';
+import 'package:ecuisine_mess/features/members/domain/entities/member.dart';
 import 'package:ecuisine_mess/features/reports/data/models/report_models.dart';
 import 'package:ecuisine_mess/features/reports/domain/entities/report_entities.dart';
 import 'package:ecuisine_mess/features/reports/domain/repositories/reports_repository.dart';
@@ -123,6 +124,8 @@ void main() {
             'id': 'M1',
             'name': 'Ali',
             'rfid_tag': 'R1',
+            'company_name': 'Example Company',
+            'member_type': 'JUNIOR',
             'cuisine_name': 'Indian',
             'status': 'ACTIVE',
             'days_left': 12,
@@ -131,6 +134,8 @@ void main() {
       });
       expect(m.byCuisine, {'Indian': 1});
       expect(m.members.single.daysLeft, 12);
+      expect(m.members.single.companyName, 'Example Company');
+      expect(m.members.single.memberType, MemberType.junior);
     });
   });
 

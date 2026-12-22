@@ -7,6 +7,8 @@ class MemberModel {
     required this.rfidTag,
     this.phone,
     this.email,
+    this.companyName,
+    this.memberType,
     this.cuisineId,
     this.cuisineName,
     required this.validityStart,
@@ -20,6 +22,8 @@ class MemberModel {
   final String rfidTag;
   final String? phone;
   final String? email;
+  final String? companyName;
+  final MemberType? memberType;
   final String? cuisineId;
   final String? cuisineName;
   final String validityStart;
@@ -34,6 +38,8 @@ class MemberModel {
       rfidTag: json['rfid_tag']?.toString() ?? '',
       phone: json['phone']?.toString(),
       email: json['email']?.toString(),
+      companyName: json['company_name']?.toString(),
+      memberType: MemberType.fromApi(json['member_type']),
       cuisineId: json['cuisine_id']?.toString(),
       cuisineName: json['cuisine_name']?.toString(),
       validityStart: json['validity_start']?.toString() ?? '',
@@ -51,6 +57,8 @@ class MemberModel {
         rfidTag: rfidTag,
         phone: phone,
         email: email,
+        companyName: companyName,
+        memberType: memberType,
         cuisineId: cuisineId,
         cuisineName: cuisineName,
         validityStart: validityStart,

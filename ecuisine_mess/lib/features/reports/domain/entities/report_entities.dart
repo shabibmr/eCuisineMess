@@ -1,3 +1,4 @@
+import 'package:ecuisine_mess/features/members/domain/entities/member.dart';
 import 'package:equatable/equatable.dart';
 
 enum ReportKind {
@@ -198,6 +199,8 @@ class MemberRegisterRow extends Equatable {
     required this.status,
     this.phone,
     this.email,
+    this.companyName,
+    this.memberType,
     this.validityStart,
     this.validityEnd,
     this.daysLeft,
@@ -212,6 +215,8 @@ class MemberRegisterRow extends Equatable {
   final String status;
   final String? phone;
   final String? email;
+  final String? companyName;
+  final MemberType? memberType;
   final String? validityStart;
   final String? validityEnd;
   final int? daysLeft;
@@ -225,6 +230,8 @@ class MemberRegisterRow extends Equatable {
     status,
     phone,
     email,
+    companyName,
+    memberType,
     validityStart,
     validityEnd,
     daysLeft,

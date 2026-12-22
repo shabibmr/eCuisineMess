@@ -25,8 +25,8 @@ def test_members_register_report_and_csv():
     try:
         # Active member
         execute(
-            """INSERT INTO mess_members (id, name, rfid_tag, cuisine_id, validity_start, validity_end, status)
-               VALUES (%s, 'Active Member 1', %s, %s, %s, %s, 'ACTIVE')""",
+            """INSERT INTO mess_members (id, name, rfid_tag, cuisine_id, validity_start, validity_end, status, company_name, member_type)
+               VALUES (%s, 'Active Member 1', %s, %s, %s, %s, 'ACTIVE', 'Report Company', 'SENIOR')""",
             (m1_id, f"REP-{uuid.uuid4().hex[:8]}", cid, str(today - timedelta(days=10)), str(today + timedelta(days=20)))
         )
         # Expired member (validity_end in past)
@@ -47,6 +47,11 @@ def test_members_register_report_and_csv():
         assert res.status_code == 200
         data = res.json()
         assert data["total_members"] == 3
+        by_id = {m["id"]: m for m in data["members"]}
+        assert by_id[m1_id]["company_name"] == "Report Company"
+        assert by_id[m1_id]["member_type"] == "SENIOR"
+        assert by_id[m2_id]["company_name"] is None
+        assert by_id[m2_id]["member_type"] is None
         summary = data["summary"]
         assert summary["active"] == 1
         assert summary["expired"] == 1
@@ -66,7 +71,8 @@ def test_members_register_report_and_csv():
         assert csv_text.startswith("\ufeff")
         # Must use pipe '|' delimiter
         assert "|" in csv_text
-        assert "Member ID|Name|RFID Tag|Phone|Email|Cuisine|Validity Start|Validity End|Days Left|Status" in csv_text
+        assert "Member ID|Name|RFID Tag|Phone|Email|Cuisine|Validity Start|Validity End|Days Left|Status|Company Name|Member Type" in csv_text
+        assert "|Report Company|Senior" in csv_text
     finally:
         for mid in (m1_id, m2_id, m3_id):
             execute("DELETE FROM mess_members WHERE id = %s", (mid,))

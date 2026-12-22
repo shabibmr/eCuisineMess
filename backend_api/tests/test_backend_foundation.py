@@ -65,6 +65,8 @@ def test_members_crud():
         "rfid_tag": test_rfid,
         "phone": "+971501234567",
         "email": "test@ecuisine.ae",
+        "company_name": f" Company {test_rfid} ",
+        "member_type": "Senior",
         "validity_start": val_start,
         "validity_end": val_end,
         "status": "ACTIVE"
@@ -78,6 +80,12 @@ def test_members_crud():
     m = res.json()
     assert m["name"] == "Integration Test Member"
     assert m["rfid_tag"] == test_rfid
+    assert m["company_name"] == f"Company {test_rfid}"
+    assert m["member_type"] == "SENIOR"
+    assert client.get(f"/api/v1/members/by-rfid/{test_rfid}").json()["member_type"] == "SENIOR"
+    matches = client.get("/api/v1/members", params={"search": f"Company {test_rfid}"})
+    assert matches.status_code == 200
+    assert any(row["id"] == member_id for row in matches.json())
     
     # 3. Update
     res = client.put(f"/api/v1/members/{member_id}", json={
@@ -86,6 +94,24 @@ def test_members_crud():
     })
     assert res.status_code == 200
     
+    # Omission preserves both values; an explicit edit/clear is persisted.
+    m = client.get(f"/api/v1/members/{member_id}").json()
+    assert m["company_name"] == f"Company {test_rfid}"
+    assert m["member_type"] == "SENIOR"
+    assert client.put(f"/api/v1/members/{member_id}", json={"member_type": "Other"}).status_code == 422
+    assert client.put(f"/api/v1/members/{member_id}", json={
+        "company_name": "Updated Company", "member_type": "Junior"
+    }).status_code == 200
+    m = client.get(f"/api/v1/members/{member_id}").json()
+    assert m["company_name"] == "Updated Company"
+    assert m["member_type"] == "JUNIOR"
+    assert client.put(f"/api/v1/members/{member_id}", json={
+        "company_name": None, "member_type": None
+    }).status_code == 200
+    m = client.get(f"/api/v1/members/{member_id}").json()
+    assert m["company_name"] is None
+    assert m["member_type"] is None
+
     # 4. Status update
     res = client.patch(f"/api/v1/members/{member_id}/status", json={"status": "SUSPENDED"})
     assert res.status_code == 200
