@@ -4,6 +4,7 @@ import 'package:ecuisine_mess/core/network/api_client.dart';
 import 'package:ecuisine_mess/core/network/api_endpoints.dart';
 import 'package:ecuisine_mess/features/members/data/models/cuisine_option_model.dart';
 import 'package:ecuisine_mess/features/members/data/models/member_model.dart';
+import 'package:ecuisine_mess/features/members/domain/entities/member.dart';
 import 'package:ecuisine_mess/features/members/domain/entities/member_delete_result.dart';
 
 abstract interface class MemberRemoteDataSource {
@@ -18,6 +19,8 @@ abstract interface class MemberRemoteDataSource {
     required String rfidTag,
     String? phone,
     String? email,
+    String? companyName,
+    MemberType? memberType,
     String? cuisineId,
     required String validityStart,
     required String validityEnd,
@@ -26,10 +29,13 @@ abstract interface class MemberRemoteDataSource {
 
   Future<void> updateMember({
     required String id,
+    bool writeCompanyDetails = false,
     String? name,
     String? rfidTag,
     String? phone,
     String? email,
+    String? companyName,
+    MemberType? memberType,
     String? cuisineId,
     String? validityStart,
     String? validityEnd,
@@ -105,6 +111,8 @@ class MemberRemoteDataSourceImpl implements MemberRemoteDataSource {
     required String rfidTag,
     String? phone,
     String? email,
+    String? companyName,
+    MemberType? memberType,
     String? cuisineId,
     required String validityStart,
     required String validityEnd,
@@ -120,6 +128,8 @@ class MemberRemoteDataSourceImpl implements MemberRemoteDataSource {
       };
       if (phone != null && phone.isNotEmpty) body['phone'] = phone;
       if (email != null && email.isNotEmpty) body['email'] = email;
+      if (companyName != null) body['company_name'] = companyName;
+      if (memberType != null) body['member_type'] = memberType.apiValue;
       if (cuisineId != null && cuisineId.isNotEmpty) {
         body['cuisine_id'] = cuisineId;
       }
@@ -136,10 +146,13 @@ class MemberRemoteDataSourceImpl implements MemberRemoteDataSource {
   @override
   Future<void> updateMember({
     required String id,
+    bool writeCompanyDetails = false,
     String? name,
     String? rfidTag,
     String? phone,
     String? email,
+    String? companyName,
+    MemberType? memberType,
     String? cuisineId,
     String? validityStart,
     String? validityEnd,
@@ -151,6 +164,12 @@ class MemberRemoteDataSourceImpl implements MemberRemoteDataSource {
       if (rfidTag != null) body['rfid_tag'] = rfidTag;
       if (phone != null) body['phone'] = phone;
       if (email != null) body['email'] = email;
+      if (writeCompanyDetails || companyName != null) {
+        body['company_name'] = companyName;
+      }
+      if (writeCompanyDetails || memberType != null) {
+        body['member_type'] = memberType?.apiValue;
+      }
       if (cuisineId != null) body['cuisine_id'] = cuisineId;
       if (validityStart != null) body['validity_start'] = validityStart;
       if (validityEnd != null) body['validity_end'] = validityEnd;

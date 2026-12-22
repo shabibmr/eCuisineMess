@@ -53,6 +53,7 @@ Source: "tools\install-services.ps1"; DestDir: "{app}\tools"; Flags: ignoreversi
 Source: "tools\uninstall-services.ps1"; DestDir: "{app}\tools"; Flags: ignoreversion
 Source: "..\database\schema.sql"; DestDir: "{#MyDataDir}\sql"; Flags: ignoreversion
 Source: "..\database\seed.sql"; DestDir: "{#MyDataDir}\sql"; Flags: ignoreversion
+Source: "..\database\migrations\003_member_company_type.sql"; DestDir: "{#MyDataDir}\sql\migrations"; Flags: ignoreversion
 Source: "redist\vc_redist.x64.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall
 
 [Icons]

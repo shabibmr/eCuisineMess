@@ -1,3 +1,4 @@
+import 'package:ecuisine_mess/features/members/domain/entities/member.dart';
 import 'package:ecuisine_mess/features/reports/domain/entities/report_entities.dart';
 
 /// JSON → entity parsers for `/reports/*` responses.
@@ -109,6 +110,8 @@ abstract final class ReportModels {
             status: _s(r['status']),
             phone: _sn(r['phone']),
             email: _sn(r['email']),
+            companyName: _sn(r['company_name']),
+            memberType: MemberType.fromApi(r['member_type']),
             validityStart: _sn(r['validity_start']),
             validityEnd: _sn(r['validity_end']),
             daysLeft: r['days_left'] == null ? null : _i(r['days_left']),

@@ -107,6 +107,8 @@ class _MembersRegisterTabState extends State<MembersRegisterTab> {
           'Valid until',
           'Days left',
           'Status',
+          'Company Name',
+          'Member Type',
         ],
         numericColumns: const {6},
         rows: [
@@ -126,6 +128,8 @@ class _MembersRegisterTabState extends State<MembersRegisterTab> {
                   fontWeight: FontWeight.bold,
                 ),
               ),
+              m.companyName ?? '',
+              m.memberType?.label ?? '',
             ],
         ],
       ),

@@ -88,6 +88,8 @@ CREATE TABLE IF NOT EXISTS `mess_members` (
     `rfid_tag` VARCHAR(64) NOT NULL UNIQUE,
     `phone` VARCHAR(30),
     `email` VARCHAR(100),
+    `company_name` VARCHAR(150) NULL,
+    `member_type` ENUM('SENIOR', 'JUNIOR') NULL DEFAULT NULL,
     `cuisine_id` CHAR(36),
     `validity_start` DATE NOT NULL,
     `validity_end` DATE NOT NULL,

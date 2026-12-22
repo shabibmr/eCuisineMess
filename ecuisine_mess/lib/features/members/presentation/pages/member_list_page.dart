@@ -124,7 +124,7 @@ class _MemberListView extends StatelessWidget {
             children: [
               Expanded(
                 child: AppSearchField(
-                  hintText: 'Search by name, RFID, or phone…',
+                  hintText: 'Search by name, company, RFID, or phone…',
                   initialValue: state.search,
                   onChanged: (val) => context
                       .read<MemberListBloc>()
@@ -176,7 +176,11 @@ class _MemberListView extends StatelessWidget {
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                   subtitle: Text(
-                    'RFID: ${m.rfidTag} • Phone: ${m.phone ?? 'N/A'}',
+                    [
+                      'RFID: ${m.rfidTag} • Phone: ${m.phone ?? 'N/A'}',
+                      if (m.companyName?.isNotEmpty == true) m.companyName!,
+                      if (m.memberType != null) m.memberType!.label,
+                    ].join(' • '),
                   ),
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -249,6 +253,8 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
   late final TextEditingController _rfidCtrl;
   late final TextEditingController _phoneCtrl;
   late final TextEditingController _emailCtrl;
+  late final TextEditingController _companyCtrl;
+  MemberType? _memberType;
   late String _validityStart;
   late String _validityEnd;
   String? _cuisineId;
@@ -267,6 +273,8 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
     _rfidCtrl = TextEditingController(text: member?.rfidTag ?? '');
     _phoneCtrl = TextEditingController(text: member?.phone ?? '');
     _emailCtrl = TextEditingController(text: member?.email ?? '');
+    _companyCtrl = TextEditingController(text: member?.companyName ?? '');
+    _memberType = member?.memberType;
 
     final today = DateTime.now();
     _validityStart = member?.validityStart.isNotEmpty == true
@@ -294,6 +302,7 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
     _rfidCtrl.dispose();
     _phoneCtrl.dispose();
     _emailCtrl.dispose();
+    _companyCtrl.dispose();
     super.dispose();
   }
 
@@ -373,6 +382,11 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
         rfidTag: _rfidCtrl.text.trim(),
         phone: _phoneCtrl.text.trim().isEmpty ? null : _phoneCtrl.text.trim(),
         email: _emailCtrl.text.trim().isEmpty ? null : _emailCtrl.text.trim(),
+        companyName: _companyCtrl.text.trim().isEmpty
+            ? null
+            : _companyCtrl.text.trim(),
+        memberType: _memberType,
+        writeCompanyDetails: true,
         cuisineId: _cuisineId,
         validityStart: _validityStart,
         validityEnd: _validityEnd,
@@ -455,6 +469,29 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
                     if (!v.contains('@')) return 'Enter a valid email';
                     return null;
                   },
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: _companyCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Company Name (optional)',
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (v) => (v?.trim().runes.length ?? 0) > 150
+                      ? 'Maximum 150 characters'
+                      : null,
+                ),
+                const SizedBox(height: 12),
+                AppDropdown<MemberType>(
+                  key: ValueKey('member-type-$_memberType'),
+                  value: _memberType,
+                  label: 'Member Type',
+                  placeholderLabel: 'Not specified',
+                  items: [
+                    for (final type in MemberType.values)
+                      AppDropdownItem(value: type, label: type.label),
+                  ],
+                  onChanged: (v) => setState(() => _memberType = v),
                 ),
                 const SizedBox(height: 12),
                 AppDropdown<String?>(

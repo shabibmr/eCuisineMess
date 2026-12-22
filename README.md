@@ -55,7 +55,9 @@ mysql -u root < database/schema.sql
 mysql -u root < database/seed.sql
 ```
 
-**Existing database** — UUID cutover is breaking. Rebuild:
+**Existing UUID-based database (current release):** Back up the database, stop the API, apply any pending numbered migrations under `database/migrations/` in order, then start the updated API. For the Company Name and Member Type feature, apply `003_member_company_type.sql` before running the new API (for example, `mariadb -u <authorized_user> -p < database/migrations/003_member_company_type.sql`). This is an additive migration; do not re-import seed data or drop existing member records.
+
+**Legacy pre-UUID database only** — UUID cutover is breaking. Rebuild:
 ```powershell
 & "D:\xampp\mysql\bin\mysql.exe" -u root -e "DROP DATABASE IF EXISTS ecuisine_mess;"
 & "D:\xampp\mysql\bin\mysql.exe" -u root -e "SOURCE D:/QtWorkspace/DIT/DITUAE/counter/Mess_Module/database/schema.sql"

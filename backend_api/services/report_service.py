@@ -454,6 +454,7 @@ def get_members_register_data(
     where_str = " AND ".join(where_clauses)
     sql = f"""
         SELECT m.id, m.name, m.rfid_tag, m.phone, m.email,
+               m.company_name, m.member_type,
                m.cuisine_id, c.cuisine_name,
                m.validity_start, m.validity_end, m.status as stored_status,
                m.created_at
@@ -512,6 +513,8 @@ def get_members_register_data(
             "rfid_tag": r["rfid_tag"],
             "phone": r.get("phone"),
             "email": r.get("email"),
+            "company_name": r.get("company_name"),
+            "member_type": r.get("member_type"),
             "cuisine_id": r.get("cuisine_id"),
             "cuisine_name": cname,
             "validity_start": str(r["validity_start"]) if r.get("validity_start") else None,
@@ -539,7 +542,8 @@ def generate_members_csv(data: Dict[str, Any]) -> str:
     writer = csv.writer(output, delimiter="|")
     writer.writerow([
         "Member ID", "Name", "RFID Tag", "Phone", "Email",
-        "Cuisine", "Validity Start", "Validity End", "Days Left", "Status"
+        "Cuisine", "Validity Start", "Validity End", "Days Left", "Status",
+        "Company Name", "Member Type"
     ])
     for m in data.get("members", []):
         writer.writerow([
@@ -553,5 +557,7 @@ def generate_members_csv(data: Dict[str, Any]) -> str:
             m.get("validity_end") or "",
             m.get("days_left") if m.get("days_left") is not None else "",
             m["status"],
+            m.get("company_name") or "",
+            (m.get("member_type") or "").title(),
         ])
     return _ensure_bom(output.getvalue())

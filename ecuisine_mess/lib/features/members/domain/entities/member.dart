@@ -1,5 +1,23 @@
 import 'package:equatable/equatable.dart';
 
+enum MemberType {
+  senior('SENIOR', 'Senior'),
+  junior('JUNIOR', 'Junior');
+
+  const MemberType(this.apiValue, this.label);
+
+  final String apiValue;
+  final String label;
+
+  static MemberType? fromApi(Object? value) {
+    final normalized = value?.toString().trim().toUpperCase();
+    for (final type in values) {
+      if (type.apiValue == normalized) return type;
+    }
+    return null;
+  }
+}
+
 class Member extends Equatable {
   const Member({
     required this.id,
@@ -7,6 +25,8 @@ class Member extends Equatable {
     required this.rfidTag,
     this.phone,
     this.email,
+    this.companyName,
+    this.memberType,
     this.cuisineId,
     this.cuisineName,
     required this.validityStart,
@@ -20,6 +40,8 @@ class Member extends Equatable {
   final String rfidTag;
   final String? phone;
   final String? email;
+  final String? companyName;
+  final MemberType? memberType;
   final String? cuisineId;
   final String? cuisineName;
   final String validityStart;
@@ -39,6 +61,8 @@ class Member extends Equatable {
         rfidTag,
         phone,
         email,
+        companyName,
+        memberType,
         cuisineId,
         cuisineName,
         validityStart,

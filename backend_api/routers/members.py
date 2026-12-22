@@ -50,9 +50,9 @@ def list_members(search: Optional[str] = None, status: Optional[str] = None):
         ) = %s"""
         params.append(status.upper().strip())
     if search:
-        sql += " AND (m.name LIKE %s OR m.rfid_tag LIKE %s OR m.phone LIKE %s)"
+        sql += " AND (m.name LIKE %s OR m.rfid_tag LIKE %s OR m.phone LIKE %s OR m.company_name LIKE %s)"
         term = f"%{search}%"
-        params.extend([term, term, term])
+        params.extend([term, term, term, term])
     sql += " ORDER BY m.created_at DESC"
     members = query(sql, tuple(params))
     for m in members:
@@ -112,9 +112,9 @@ def create_member(data: MemberCreate):
 
     mid = new_id()
     execute(
-        """INSERT INTO mess_members (id, name, rfid_tag, phone, email, cuisine_id, validity_start, validity_end, status, photo_url)
-           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
-        (mid, data.name.strip(), rfid, data.phone, data.email, data.cuisine_id, data.validity_start, data.validity_end, data.status, data.photo_url)
+        """INSERT INTO mess_members (id, name, rfid_tag, phone, email, cuisine_id, validity_start, validity_end, status, photo_url, company_name, member_type)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+        (mid, data.name.strip(), rfid, data.phone, data.email, data.cuisine_id, data.validity_start, data.validity_end, data.status, data.photo_url, data.company_name, data.member_type)
     )
     return {"id": mid, "message": "Member created successfully"}
 
@@ -153,12 +153,24 @@ def update_member(member_id: str, data: MemberUpdate):
     status = data.status if data.status is not None else member["status"]
     photo_url = data.photo_url if data.photo_url is not None else member["photo_url"]
 
+    assignments = [
+        "name = %s", "rfid_tag = %s", "phone = %s", "email = %s", "cuisine_id = %s",
+        "validity_start = %s", "validity_end = %s", "status = %s", "photo_url = %s",
+    ]
+    params: List[Any] = [
+        name, rfid, phone, email, cuisine_id, validity_start, validity_end, status, photo_url,
+    ]
+    # Omitted fields remain untouched for older clients; explicit null clears a value.
+    if "company_name" in data.model_fields_set:
+        assignments.append("company_name = %s")
+        params.append(data.company_name)
+    if "member_type" in data.model_fields_set:
+        assignments.append("member_type = %s")
+        params.append(data.member_type)
+    params.append(member_id)
     execute(
-        """UPDATE mess_members 
-           SET name = %s, rfid_tag = %s, phone = %s, email = %s, cuisine_id = %s, 
-               validity_start = %s, validity_end = %s, status = %s, photo_url = %s
-           WHERE id = %s""",
-        (name, rfid, phone, email, cuisine_id, validity_start, validity_end, status, photo_url, member_id)
+        f"UPDATE mess_members SET {', '.join(assignments)} WHERE id = %s",
+        tuple(params),
     )
     return {"success": True, "message": "Member updated successfully"}
 

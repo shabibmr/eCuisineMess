@@ -13,6 +13,8 @@ abstract interface class MemberRepository {
     required String rfidTag,
     String? phone,
     String? email,
+    String? companyName,
+    MemberType? memberType,
     String? cuisineId,
     required String validityStart,
     required String validityEnd,
@@ -21,10 +23,13 @@ abstract interface class MemberRepository {
 
   Future<void> updateMember({
     required String id,
+    bool writeCompanyDetails = false,
     String? name,
     String? rfidTag,
     String? phone,
     String? email,
+    String? companyName,
+    MemberType? memberType,
     String? cuisineId,
     String? validityStart,
     String? validityEnd,
