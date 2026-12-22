@@ -33,12 +33,14 @@ void main() {
     expect(find.text('Item Categories'), findsOneWidget);
     expect(find.text('Check for Updates'), findsOneWidget);
     expect(find.text('Printer Settings'), findsOneWidget);
+    expect(find.text('Email Settings'), findsOneWidget);
+    expect(find.text('Email & SMTP Settings'), findsNothing);
     expect(find.text('Server Connection'), findsOneWidget);
     expect(find.text('Logout'), findsOneWidget);
 
-    await tester.tap(find.text('Organization'));
+    await tester.tap(find.text('Email Settings'));
     await tester.pumpAndSettle();
 
-    expect(selected, UserAccountMenuAction.organizations);
+    expect(selected, UserAccountMenuAction.email);
   });
 }

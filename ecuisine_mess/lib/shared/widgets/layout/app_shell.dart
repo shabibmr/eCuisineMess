@@ -6,6 +6,7 @@ import 'package:ecuisine_mess/core/router/nav_destinations.dart';
 import 'package:ecuisine_mess/core/services/app_update_service.dart';
 import 'package:ecuisine_mess/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:ecuisine_mess/features/settings/presentation/widgets/printer_settings_dialog.dart';
+import 'package:ecuisine_mess/features/email/presentation/widgets/report_email_settings_dialog.dart';
 import 'package:ecuisine_mess/features/settings/presentation/widgets/server_settings_dialog.dart';
 import 'package:ecuisine_mess/features/update/presentation/update_dialog.dart';
 import 'package:ecuisine_mess/shared/widgets/fun/bouncing_ball_overlay.dart';
@@ -206,6 +207,8 @@ class _AppShellState extends State<AppShell> {
         unawaited(_checkForUpdates(manual: true));
       case UserAccountMenuAction.printer:
         showPrinterSettingsDialog(context);
+      case UserAccountMenuAction.email:
+        showReportEmailSettingsDialog(context);
       case UserAccountMenuAction.server:
         showServerSettingsDialog(context);
       case UserAccountMenuAction.logout:

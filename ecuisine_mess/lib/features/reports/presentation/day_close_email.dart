@@ -1,9 +1,8 @@
 import 'package:ecuisine_mess/core/di/injection.dart';
 import 'package:ecuisine_mess/features/daily_menu/domain/usecases/get_day_menu.dart';
 import 'package:ecuisine_mess/features/email/domain/entities/email_attachment.dart';
-import 'package:ecuisine_mess/features/email/domain/repositories/smtp_settings_repository.dart';
 import 'package:ecuisine_mess/features/email/domain/services/email_service.dart';
-import 'package:ecuisine_mess/features/organizations/domain/usecases/get_organizations.dart';
+import 'package:ecuisine_mess/features/email/domain/services/report_recipient_service.dart';
 import 'package:ecuisine_mess/features/reports/domain/entities/report_entities.dart';
 import 'package:ecuisine_mess/features/reports/domain/usecases/reports_usecases.dart';
 import 'package:ecuisine_mess/shared/services/report_table_files.dart';
@@ -23,15 +22,15 @@ class DayCloseEmailResult {
 /// back to the SMTP supervisor list when none is set.
 Future<DayCloseEmailResult> sendDayCloseEmail({
   required EmailService emailService,
-  required SmtpSettingsRepository smtpSettings,
+  required ReportRecipientService recipientService,
   DateTime? day,
 }) async {
   try {
     final date = day ?? DateTime.now();
-    final recipients = await _recipients(smtpSettings);
+    final recipients = (await recipientService.load()).addresses;
     if (recipients.isEmpty) {
       return const DayCloseEmailResult.failed(
-        'No report email set. Add one under Organization → Report Email.',
+        'No report email set. Add recipients under Email Settings.',
       );
     }
 
@@ -121,22 +120,4 @@ Future<List<List<String>>> _menuRows(String date) async {
           i.notes ?? '',
         ],
   ];
-}
-
-Future<List<String>> _recipients(SmtpSettingsRepository smtpSettings) async {
-  List<String> split(String s) =>
-      s.split(',').map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
-
-  try {
-    final orgs = await sl<GetOrganizations>()(
-      const GetOrganizationsParams(includeInactive: false),
-    );
-    final reportEmail = orgs.isEmpty ? null : orgs.first.reportEmail;
-    if (reportEmail != null && split(reportEmail).isNotEmpty) {
-      return split(reportEmail);
-    }
-  } catch (_) {
-    // Fall back to the SMTP supervisor list.
-  }
-  return smtpSettings.currentSettings.supervisorEmails;
 }
