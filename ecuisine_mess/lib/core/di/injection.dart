@@ -131,7 +131,9 @@ Future<void> configureDependencies({FirebaseFirestore? firestore}) async {
   );
 
   sl.registerLazySingleton(() => PrinterSettings(sl()));
-  sl.registerLazySingleton<PrinterService>(() => ConfiguredPrinterService(sl()));
+  sl.registerLazySingleton<PrinterService>(
+    () => ConfiguredPrinterService(sl(), organizations: sl<OrganizationRepository>()),
+  );
 
   // Cloud Firestore
   if (firestore != null) {

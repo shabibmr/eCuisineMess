@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:ecuisine_mess/core/config/constants.dart';
 import 'package:ecuisine_mess/shared/models/token_slip_data.dart';
+import 'package:ecuisine_mess/shared/models/thermal_logo.dart';
 
 /// Builds ESC/POS bytes for the token slip. Pure — no I/O, easy to test.
 ///
@@ -16,13 +17,17 @@ class EscPosSlipBuilder {
   /// Characters per line in the normal font (Font A).
   int get columns => widthMm == 58 ? 32 : 48;
 
-  Uint8List build(TokenSlipData d, {bool duplicate = false}) {
+  Uint8List build(TokenSlipData d, {bool duplicate = false, ThermalLogo? logo}) {
     final b = BytesBuilder();
     void raw(List<int> bytes) => b.add(bytes);
     void line(String s) => b.add([...ascii.encode(_clean(s)), 0x0A]);
 
     raw([0x1B, 0x40]); // initialise
     raw([0x1B, 0x61, 0x01]); // centre
+    if (logo != null) {
+      raw(logo.escPosRaster(widthMm));
+      line('');
+    }
     raw([0x1B, 0x45, 0x01]); // bold on
     line(AppConstants.appName);
     raw([0x1B, 0x45, 0x00]);
@@ -49,13 +54,17 @@ class EscPosSlipBuilder {
     return b.toBytes();
   }
 
-  Uint8List buildRejection(RejectionSlipData d) {
+  Uint8List buildRejection(RejectionSlipData d, {ThermalLogo? logo}) {
     final b = BytesBuilder();
     void raw(List<int> bytes) => b.add(bytes);
     void line(String s) => b.add([...ascii.encode(_clean(s)), 0x0A]);
 
     raw([0x1B, 0x40]);
     raw([0x1B, 0x61, 0x01]);
+    if (logo != null) {
+      raw(logo.escPosRaster(widthMm));
+      line('');
+    }
     raw([0x1B, 0x45, 0x01]);
     line(AppConstants.appName);
     line('TOKEN NOT ISSUED');

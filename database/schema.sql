@@ -194,6 +194,7 @@ CREATE TABLE IF NOT EXISTS `mess_organizations` (
     `address` TEXT NULL,
     `address_to_print` TEXT NULL COMMENT 'Company header address (English) for reports and slips',
     `address_to_print_arabic` TEXT NULL COMMENT 'Company header address (Arabic) for bilingual reports and slips',
+    `logo_raster` TEXT NULL COMMENT 'Versioned monochrome thermal logo raster',
     `currency` VARCHAR(10) NOT NULL DEFAULT 'AED' COMMENT 'Default reporting/slip currency code (e.g. AED)',
     `phone` VARCHAR(30) NULL,
     `email` VARCHAR(100) NULL,

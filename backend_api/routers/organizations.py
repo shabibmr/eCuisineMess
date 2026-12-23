@@ -58,8 +58,8 @@ def create_organization(data: OrganizationCreate):
     execute(
         """INSERT INTO mess_organizations (
             id, org_name, trn, address, address_to_print, address_to_print_arabic,
-            currency, phone, email, report_email, contact_person, website, notes, is_active
-        ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+            currency, phone, email, report_email, contact_person, website, notes, is_active, logo_raster
+        ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
         (
             oid,
             name,
@@ -75,6 +75,7 @@ def create_organization(data: OrganizationCreate):
             data.website.strip() if data.website else None,
             data.notes.strip() if data.notes else None,
             data.is_active,
+            data.logo_raster,
         )
     )
     return {"id": oid, "message": "Organization created successfully"}
@@ -108,17 +109,24 @@ def update_organization(org_id: str, data: OrganizationUpdate):
     notes = data.notes.strip() if data.notes is not None else row["notes"]
     is_active = data.is_active if data.is_active is not None else row["is_active"]
 
+    # Omission preserves the logo even when an older client updates the
+    # organization or only the report recipient. Explicit null removes it.
+    logo_assignment = ""
+    params: List[Any] = [
+        name, trn, address, address_to_print, address_to_print_arabic,
+        currency, phone, email, report_email, contact_person, website, notes, is_active,
+    ]
+    if "logo_raster" in data.model_fields_set:
+        logo_assignment = ", logo_raster = %s"
+        params.append(data.logo_raster)
+    params.append(org_id)
     execute(
-        """UPDATE mess_organizations
+        f"""UPDATE mess_organizations
            SET org_name = %s, trn = %s, address = %s, address_to_print = %s,
                address_to_print_arabic = %s, currency = %s, phone = %s,
-               email = %s, report_email = %s, contact_person = %s, website = %s, notes = %s, is_active = %s
+               email = %s, report_email = %s, contact_person = %s, website = %s, notes = %s, is_active = %s{logo_assignment}
            WHERE id = %s""",
-        (
-            name, trn, address, address_to_print, address_to_print_arabic,
-            currency, phone, email, report_email, contact_person, website, notes, is_active,
-            org_id
-        )
+        tuple(params),
     )
     return {"success": True, "message": "Organization updated successfully"}
 

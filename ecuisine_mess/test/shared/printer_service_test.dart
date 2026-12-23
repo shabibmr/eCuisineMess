@@ -1,5 +1,8 @@
 import 'package:ecuisine_mess/core/config/constants.dart';
 import 'package:ecuisine_mess/core/di/injection.dart';
+import 'package:ecuisine_mess/features/organizations/domain/entities/organization.dart';
+import 'package:ecuisine_mess/features/organizations/domain/repositories/organization_repository.dart';
+import 'package:ecuisine_mess/shared/models/thermal_logo.dart';
 import 'package:ecuisine_mess/shared/services/escpos_slip_builder.dart';
 import 'package:ecuisine_mess/shared/services/printer_service.dart';
 import 'package:ecuisine_mess/shared/services/printer_settings.dart';
@@ -7,6 +10,9 @@ import 'package:ecuisine_mess/shared/widgets/print/token_slip_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:mocktail/mocktail.dart';
+
+class _MockOrganizations extends Mock implements OrganizationRepository {}
 
 const _slip = TokenSlipData(
   tokenNumber: 'T-0001',
@@ -75,6 +81,50 @@ void main() {
     expect(String.fromCharCodes(bytes.take(4)), '%PDF');
   });
 
+  test('PDF slip and rejection embed the monochrome logo', () async {
+    SharedPreferences.setMockInitialValues({});
+    final svc = SpoolerPrinterService(
+      PrinterSettings(await SharedPreferences.getInstance()),
+    );
+    final logo = ThermalLogo.tryParse('v1:8:1:gA==')!;
+    final slip = await svc.buildSlipPdf(_slip, logo: logo);
+    final rejected = await svc.buildRejectionPdf(
+      const RejectionSlipData(tag: 'R1', reason: 'Expired', time: '12:00'),
+      logo: logo,
+    );
+    for (final bytes in [slip, rejected]) {
+      expect(String.fromCharCodes(bytes.take(4)), '%PDF');
+      expect(String.fromCharCodes(bytes), matches(RegExp(r'/Subtype\s*/Image')));
+    }
+  });
+
+  test('configured printer uses the current active logo and fails open', () async {
+    SharedPreferences.setMockInitialValues({});
+    final repo = _MockOrganizations();
+    final svc = ConfiguredPrinterService(
+      PrinterSettings(await SharedPreferences.getInstance()),
+      organizations: repo,
+    );
+    when(() => repo.getOrganizations(includeInactive: false)).thenAnswer(
+      (_) async => [const Organization(id: 'org', orgName: 'Company', logoRaster: 'v1:8:1:gA==')],
+    );
+    expect((await svc.loadLogo())?.encode(), 'v1:8:1:gA==');
+    when(() => repo.getOrganizations(includeInactive: false)).thenAnswer(
+      (_) async => [const Organization(id: 'org', orgName: 'Company', logoRaster: 'v1:8:1:QA==')],
+    );
+    expect((await svc.loadLogo())?.encode(), 'v1:8:1:QA==');
+    when(() => repo.getOrganizations(includeInactive: false)).thenAnswer(
+      (_) async => [const Organization(id: 'org', orgName: 'Company')],
+    );
+    expect(await svc.loadLogo(), isNull);
+    when(() => repo.getOrganizations(includeInactive: false)).thenAnswer(
+      (_) async => [const Organization(id: 'org', orgName: 'Company', logoRaster: 'corrupt')],
+    );
+    expect(await svc.loadLogo(), isNull);
+    when(() => repo.getOrganizations(includeInactive: false)).thenThrow(StateError('offline'));
+    expect(await svc.loadLogo(), isNull);
+  });
+
   group('EscPosSlipBuilder', () {
     String text(List<int> b) => String.fromCharCodes(b);
 
@@ -88,6 +138,29 @@ void main() {
       expect(t, contains('Rice'));
       expect(t, contains('x2'));
       expect(t, isNot(contains('DUPLICATE')));
+    });
+
+    test('logo raster precedes headings, leaves existing text and cut intact', () {
+      final logo = ThermalLogo.tryParse('v1:8:1:/w==')!;
+      for (final width in [58, 80]) {
+        final builder = EscPosSlipBuilder(widthMm: width);
+        final slip = builder.build(_slip, duplicate: true, logo: logo);
+        final rejected = builder.buildRejection(
+          const RejectionSlipData(tag: 'R1', reason: 'Expired', time: '12:00'),
+          logo: logo,
+        );
+        for (final bytes in [slip, rejected]) {
+          expect(bytes.take(5).toList(), [0x1B, 0x40, 0x1B, 0x61, 0x01]);
+          expect(bytes.skip(5).take(8).toList(), [
+            0x1D, 0x76, 0x30, 0, width == 58 ? 48 : 72, 0, 1, 0,
+          ]);
+          expect(text(bytes).indexOf(AppConstants.appName), greaterThan(13));
+          expect(bytes.skip(bytes.length - 4), [0x1D, 0x56, 0x42, 0x00]);
+        }
+        expect(text(slip), contains('*** DUPLICATE REPRINT ***'));
+        expect(text(slip), contains('T-0001'));
+        expect(text(rejected), contains('TOKEN NOT ISSUED'));
+      }
     });
 
     test('marks duplicates', () {

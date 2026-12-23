@@ -15,6 +15,7 @@ void main() {
         'phone': '+971 4 123 4567',
         'email': 'catering@dituae.com',
         'report_email': 'reports@dituae.com',
+        'logo_raster': 'v1:8:1:gA==',
         'contact_person': 'Mess Manager',
         'website': 'https://dituae.com',
         'notes': 'Main catering contractor',
@@ -34,6 +35,7 @@ void main() {
       expect(entity.phone, '+971 4 123 4567');
       expect(entity.email, 'catering@dituae.com');
       expect(entity.reportEmail, 'reports@dituae.com');
+      expect(entity.logoRaster, 'v1:8:1:gA==');
       expect(entity.contactPerson, 'Mess Manager');
       expect(entity.website, 'https://dituae.com');
       expect(entity.notes, 'Main catering contractor');
@@ -58,6 +60,15 @@ void main() {
       expect(json['address_to_print'], 'Print En');
       expect(json['address_to_print_arabic'], 'طباعة عربي');
       expect(json['is_active'], 1);
+    });
+
+    test('logo is included only for create or explicit logo update', () {
+      const existing = OrganizationModel(id: 'org-1', orgName: 'Org', logoRaster: 'v1:8:1:gA==');
+      const removed = OrganizationModel(id: 'org-1', orgName: 'Org');
+      expect(existing.toCreateJson()['logo_raster'], 'v1:8:1:gA==');
+      expect(existing.toUpdateJson().containsKey('logo_raster'), isFalse);
+      expect(existing.toUpdateJson(writeLogo: true)['logo_raster'], 'v1:8:1:gA==');
+      expect(removed.toUpdateJson(writeLogo: true), containsPair('logo_raster', null));
     });
 
     test('fromEntity reconstructs model matching original', () {

@@ -18,6 +18,7 @@ def test_organization_crud(client):
         "phone": "+971 4 000 0000",
         "email": f"test_{unique_suffix}@example.com",
         "report_email": "reports@example.com, audit@example.com",
+        "logo_raster": "v1:8:1:gA==",
         "contact_person": "Jane Doe",
         "website": "https://testorg.example.com",
         "notes": "Sample test organization",
@@ -40,6 +41,7 @@ def test_organization_crud(client):
     assert org_data["org_name"] == org_name
     assert org_data["trn"] == trn
     assert org_data["report_email"] == "reports@example.com, audit@example.com"
+    assert org_data["logo_raster"] == "v1:8:1:gA=="
     assert org_data["address_to_print"] == "Test Org Header Ltd\nDubai, UAE"
     assert org_data["address_to_print_arabic"] == "شركة الاختبار ذ.م.م\nدبي، الإمارات"
     assert org_data["currency"] == "AED"
@@ -69,6 +71,15 @@ def test_organization_crud(client):
     assert get_updated.json()["address_to_print"] == "Updated Header Ltd\nAbu Dhabi, UAE"
     assert get_updated.json()["currency"] == "USD"
     assert get_updated.json()["is_active"] == 0
+    assert get_updated.json()["logo_raster"] == "v1:8:1:gA=="
+
+    # Replace, then explicitly remove the stored raster.
+    assert client.put(f"/api/v1/organizations/{org_id}", json={"logo_raster": "v1:8:1:QA=="}).status_code == 200
+    assert client.get(f"/api/v1/organizations/{org_id}").json()["logo_raster"] == "v1:8:1:QA=="
+    assert client.put(f"/api/v1/organizations/{org_id}", json={"logo_raster": "not a raster"}).status_code == 422
+    assert client.get(f"/api/v1/organizations/{org_id}").json()["logo_raster"] == "v1:8:1:QA=="
+    assert client.put(f"/api/v1/organizations/{org_id}", json={"logo_raster": None}).status_code == 200
+    assert client.get(f"/api/v1/organizations/{org_id}").json()["logo_raster"] is None
 
     # 6. Delete Organization
     del_res = client.delete(f"/api/v1/organizations/{org_id}")
