@@ -1,10 +1,13 @@
 import 'dart:typed_data';
 
 import 'package:ecuisine_mess/core/config/constants.dart';
+import 'package:ecuisine_mess/features/organizations/domain/repositories/organization_repository.dart';
+import 'package:ecuisine_mess/shared/models/thermal_logo.dart';
 import 'package:ecuisine_mess/shared/services/escpos_slip_builder.dart';
 import 'package:ecuisine_mess/shared/services/printer_settings.dart';
 import 'package:ecuisine_mess/shared/services/windows_raw_printer.dart';
 import 'package:ecuisine_mess/shared/models/token_slip_data.dart';
+import 'package:flutter/foundation.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
@@ -47,22 +50,59 @@ Future<Printer> resolvePrinter(String wanted) async {
 /// Delegates to the implementation chosen in [PrinterSettings] at print time,
 /// so changing the mode in settings takes effect immediately.
 class ConfiguredPrinterService implements PrinterService {
-  ConfiguredPrinterService(this.settings)
-      : _escPos = EscPosPrinterService(settings),
+  ConfiguredPrinterService(this.settings, {OrganizationRepository? organizations})
+      : _organizations = organizations,
+        _escPos = EscPosPrinterService(settings),
         _pdf = SpoolerPrinterService(settings);
 
   final PrinterSettings settings;
+  final OrganizationRepository? _organizations;
   final EscPosPrinterService _escPos;
   final SpoolerPrinterService _pdf;
 
-  @override
-  Future<void> printSlip(TokenSlipData data, {bool duplicate = false}) =>
-      (settings.mode == PrintMode.escPos ? _escPos : _pdf)
-          .printSlip(data, duplicate: duplicate);
+  /// Resolve the current logo at print time; replacing or removing it takes
+  /// effect on the next receipt without restarting the counter.
+  Future<ThermalLogo?> loadLogo() async {
+    final repository = _organizations;
+    if (repository == null) return null;
+    try {
+      final organizations = await repository
+          .getOrganizations(includeInactive: false)
+          .timeout(const Duration(seconds: 2));
+      if (organizations.isEmpty) return null;
+      final raster = organizations.first.logoRaster;
+      final logo = ThermalLogo.tryParse(raster);
+      if (raster != null && logo == null) {
+        debugPrint('Invalid organization logo; printing the text-only slip.');
+      }
+      return logo;
+    } catch (_) {
+      // A logo lookup failure must never prevent an already-issued receipt.
+      // Do not reuse cached branding from a different organization/server.
+      debugPrint('Organization logo unavailable; printing the text-only slip.');
+      return null;
+    }
+  }
 
   @override
-  Future<void> printRejection(RejectionSlipData data) =>
-      (settings.mode == PrintMode.escPos ? _escPos : _pdf).printRejection(data);
+  Future<void> printSlip(TokenSlipData data, {bool duplicate = false}) async {
+    final logo = await loadLogo();
+    if (settings.mode == PrintMode.escPos) {
+      await _escPos.printSlip(data, duplicate: duplicate, logo: logo);
+    } else {
+      await _pdf.printSlip(data, duplicate: duplicate, logo: logo);
+    }
+  }
+
+  @override
+  Future<void> printRejection(RejectionSlipData data) async {
+    final logo = await loadLogo();
+    if (settings.mode == PrintMode.escPos) {
+      await _escPos.printRejection(data, logo: logo);
+    } else {
+      await _pdf.printRejection(data, logo: logo);
+    }
+  }
 }
 
 /// Raw ESC/POS to a thermal printer through its Windows queue (USB).
@@ -72,18 +112,18 @@ class EscPosPrinterService implements PrinterService {
   final PrinterSettings _settings;
 
   @override
-  Future<void> printSlip(TokenSlipData data, {bool duplicate = false}) async {
+  Future<void> printSlip(TokenSlipData data, {bool duplicate = false, ThermalLogo? logo}) async {
     final printer = await resolvePrinter(_settings.printerName);
     final bytes = EscPosSlipBuilder(widthMm: _settings.widthMm)
-        .build(data, duplicate: duplicate);
+        .build(data, duplicate: duplicate, logo: logo);
     writeRawToPrinter(printer.name, bytes, 'Token ${data.tokenNumber}');
   }
 
   @override
-  Future<void> printRejection(RejectionSlipData data) async {
+  Future<void> printRejection(RejectionSlipData data, {ThermalLogo? logo}) async {
     final printer = await resolvePrinter(_settings.printerName);
     final bytes =
-        EscPosSlipBuilder(widthMm: _settings.widthMm).buildRejection(data);
+        EscPosSlipBuilder(widthMm: _settings.widthMm).buildRejection(data, logo: logo);
     writeRawToPrinter(printer.name, bytes, 'Rejected ${data.tag}');
   }
 }
@@ -98,9 +138,9 @@ class SpoolerPrinterService implements PrinterService {
   int get widthMm => _settings.widthMm;
 
   @override
-  Future<void> printSlip(TokenSlipData data, {bool duplicate = false}) async {
+  Future<void> printSlip(TokenSlipData data, {bool duplicate = false, ThermalLogo? logo}) async {
     final printer = await resolvePrinter(_settings.printerName);
-    final bytes = await buildSlipPdf(data, duplicate: duplicate);
+    final bytes = await buildSlipPdf(data, duplicate: duplicate, logo: logo);
     final ok = await Printing.directPrintPdf(
       printer: printer,
       onLayout: (_) async => bytes,
@@ -114,9 +154,9 @@ class SpoolerPrinterService implements PrinterService {
   }
 
   @override
-  Future<void> printRejection(RejectionSlipData data) async {
+  Future<void> printRejection(RejectionSlipData data, {ThermalLogo? logo}) async {
     final printer = await resolvePrinter(_settings.printerName);
-    final bytes = await buildRejectionPdf(data);
+    final bytes = await buildRejectionPdf(data, logo: logo);
     final ok = await Printing.directPrintPdf(
       printer: printer,
       onLayout: (_) async => bytes,
@@ -129,7 +169,7 @@ class SpoolerPrinterService implements PrinterService {
     }
   }
 
-  Future<Uint8List> buildRejectionPdf(RejectionSlipData data) async {
+  Future<Uint8List> buildRejectionPdf(RejectionSlipData data, {ThermalLogo? logo}) async {
     final doc = pw.Document();
     const small = pw.TextStyle(fontSize: 8);
     const bold = pw.TextStyle(fontSize: 10, fontWeight: pw.FontWeight.bold);
@@ -140,6 +180,7 @@ class SpoolerPrinterService implements PrinterService {
         build: (_) => pw.Column(
           crossAxisAlignment: pw.CrossAxisAlignment.stretch,
           children: [
+            if (logo != null) _logoHeader(logo),
             pw.Center(
               child: pw.Text(
                 AppConstants.appName,
@@ -175,6 +216,23 @@ class SpoolerPrinterService implements PrinterService {
     return doc.save();
   }
 
+  pw.Widget _logoHeader(ThermalLogo logo) {
+    final fitted = logo.forPaper(widthMm);
+    // The raster is 203 dpi; use matching physical dimensions in the driver path.
+    const dotsPerMm = 203 / 25.4;
+    return pw.Padding(
+      padding: const pw.EdgeInsets.only(bottom: 3),
+      child: pw.Center(
+        child: pw.Image(
+          pw.MemoryImage(fitted.toPng()),
+          width: fitted.width / dotsPerMm * PdfPageFormat.mm,
+          height: fitted.height / dotsPerMm * PdfPageFormat.mm,
+          fit: pw.BoxFit.contain,
+        ),
+      ),
+    );
+  }
+
   PdfPageFormat get _format => PdfPageFormat(
         widthMm * PdfPageFormat.mm,
         double.infinity,
@@ -184,6 +242,7 @@ class SpoolerPrinterService implements PrinterService {
   Future<Uint8List> buildSlipPdf(
     TokenSlipData data, {
     bool duplicate = false,
+    ThermalLogo? logo,
   }) async {
     final doc = pw.Document();
     const small = pw.TextStyle(fontSize: 8);
@@ -200,6 +259,7 @@ class SpoolerPrinterService implements PrinterService {
         build: (_) => pw.Column(
           crossAxisAlignment: pw.CrossAxisAlignment.stretch,
           children: [
+            if (logo != null) _logoHeader(logo),
             pw.Center(
               child: pw.Text(
                 AppConstants.appName,

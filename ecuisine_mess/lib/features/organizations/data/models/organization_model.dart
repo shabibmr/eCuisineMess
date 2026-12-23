@@ -8,6 +8,7 @@ class OrganizationModel {
     this.address,
     this.addressToPrint,
     this.addressToPrintArabic,
+    this.logoRaster,
     this.currency = 'AED',
     this.phone,
     this.email,
@@ -24,6 +25,7 @@ class OrganizationModel {
   final String? address;
   final String? addressToPrint;
   final String? addressToPrintArabic;
+  final String? logoRaster;
   final String currency;
   final String? phone;
   final String? email;
@@ -41,6 +43,7 @@ class OrganizationModel {
       address: json['address']?.toString(),
       addressToPrint: json['address_to_print']?.toString(),
       addressToPrintArabic: json['address_to_print_arabic']?.toString(),
+      logoRaster: json['logo_raster']?.toString(),
       currency: json['currency']?.toString() ?? 'AED',
       phone: json['phone']?.toString(),
       email: json['email']?.toString(),
@@ -58,6 +61,7 @@ class OrganizationModel {
         'address': address,
         'address_to_print': addressToPrint,
         'address_to_print_arabic': addressToPrintArabic,
+        if (logoRaster != null) 'logo_raster': logoRaster,
         'currency': currency,
         'phone': phone,
         'email': email,
@@ -68,12 +72,13 @@ class OrganizationModel {
         'is_active': isActive ? 1 : 0,
       };
 
-  Map<String, dynamic> toUpdateJson() => {
+  Map<String, dynamic> toUpdateJson({bool writeLogo = false}) => {
         'org_name': orgName,
         'trn': trn,
         'address': address,
         'address_to_print': addressToPrint,
         'address_to_print_arabic': addressToPrintArabic,
+        if (writeLogo) 'logo_raster': logoRaster,
         'currency': currency,
         'phone': phone,
         'email': email,
@@ -91,6 +96,7 @@ class OrganizationModel {
         address: address,
         addressToPrint: addressToPrint,
         addressToPrintArabic: addressToPrintArabic,
+        logoRaster: logoRaster,
         currency: currency,
         phone: phone,
         email: email,
@@ -109,6 +115,7 @@ class OrganizationModel {
         address: entity.address,
         addressToPrint: entity.addressToPrint,
         addressToPrintArabic: entity.addressToPrintArabic,
+        logoRaster: entity.logoRaster,
         currency: entity.currency,
         phone: entity.phone,
         email: entity.email,

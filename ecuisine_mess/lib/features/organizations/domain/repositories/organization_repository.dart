@@ -10,7 +10,7 @@ abstract interface class OrganizationRepository {
 
   Future<String> createOrganization(Organization organization);
 
-  Future<void> updateOrganization(Organization organization);
+  Future<void> updateOrganization(Organization organization, {bool writeLogo = false});
 
   /// Update only the default report recipients, keeping other fields unchanged.
   Future<void> updateReportEmail(String id, String reportEmail);

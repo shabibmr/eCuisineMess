@@ -51,6 +51,7 @@ Source: "third_party\WinSW-x64.exe"; DestDir: "{app}\mariadb"; DestName: "Ecuisi
 Source: "tools\mess-service.ps1"; DestDir: "{app}\tools"; Flags: ignoreversion
 Source: "tools\install-services.ps1"; DestDir: "{app}\tools"; Flags: ignoreversion
 Source: "tools\uninstall-services.ps1"; DestDir: "{app}\tools"; Flags: ignoreversion
+Source: "..\database\migrations\004_organization_thermal_logo.sql"; DestDir: "{#MyDataDir}\sql\migrations"; Flags: ignoreversion
 Source: "..\database\schema.sql"; DestDir: "{#MyDataDir}\sql"; Flags: ignoreversion
 Source: "..\database\seed.sql"; DestDir: "{#MyDataDir}\sql"; Flags: ignoreversion
 Source: "redist\vc_redist.x64.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall

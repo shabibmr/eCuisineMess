@@ -14,7 +14,7 @@ abstract interface class OrganizationRemoteDataSource {
 
   Future<String> createOrganization(OrganizationModel model);
 
-  Future<void> updateOrganization(OrganizationModel model);
+  Future<void> updateOrganization(OrganizationModel model, {bool writeLogo = false});
 
   Future<void> updateReportEmail(String id, String reportEmail);
 
@@ -79,11 +79,11 @@ class OrganizationRemoteDataSourceImpl
   }
 
   @override
-  Future<void> updateOrganization(OrganizationModel model) async {
+  Future<void> updateOrganization(OrganizationModel model, {bool writeLogo = false}) async {
     try {
       await _client.dio.put<void>(
         ApiEndpoints.organization(model.id),
-        data: model.toUpdateJson(),
+        data: model.toUpdateJson(writeLogo: writeLogo),
       );
     } on DioException catch (e) {
       throw _unwrap(e);

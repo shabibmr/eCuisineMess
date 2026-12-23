@@ -17,6 +17,7 @@ class SaveOrganization extends UseCase<void, SaveOrganizationParams> {
       address: params.address,
       addressToPrint: params.addressToPrint,
       addressToPrintArabic: params.addressToPrintArabic,
+      logoRaster: params.logoRaster,
       currency: params.currency,
       phone: params.phone,
       email: params.email,
@@ -30,7 +31,7 @@ class SaveOrganization extends UseCase<void, SaveOrganizationParams> {
     if (params.id == null || params.id!.isEmpty) {
       await _repository.createOrganization(org);
     } else {
-      await _repository.updateOrganization(org);
+      await _repository.updateOrganization(org, writeLogo: params.writeLogo);
     }
   }
 }
@@ -43,6 +44,8 @@ class SaveOrganizationParams extends Equatable {
     this.address,
     this.addressToPrint,
     this.addressToPrintArabic,
+    this.logoRaster,
+    this.writeLogo = false,
     this.currency = 'AED',
     this.phone,
     this.email,
@@ -59,6 +62,8 @@ class SaveOrganizationParams extends Equatable {
   final String? address;
   final String? addressToPrint;
   final String? addressToPrintArabic;
+  final String? logoRaster;
+  final bool writeLogo;
   final String currency;
   final String? phone;
   final String? email;
@@ -76,6 +81,8 @@ class SaveOrganizationParams extends Equatable {
         address,
         addressToPrint,
         addressToPrintArabic,
+        logoRaster,
+        writeLogo,
         currency,
         phone,
         email,

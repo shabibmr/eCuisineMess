@@ -1,8 +1,12 @@
+import 'dart:typed_data';
+
 import 'package:ecuisine_mess/core/di/injection.dart';
 import 'package:ecuisine_mess/core/utils/status.dart';
 import 'package:ecuisine_mess/features/organizations/domain/entities/organization.dart';
 import 'package:ecuisine_mess/features/organizations/domain/usecases/save_organization.dart';
 import 'package:ecuisine_mess/features/organizations/presentation/bloc/organization_list_bloc.dart';
+import 'package:ecuisine_mess/features/organizations/presentation/services/organization_logo_picker.dart';
+import 'package:ecuisine_mess/shared/models/thermal_logo.dart';
 import 'package:ecuisine_mess/shared/widgets/buttons/app_refresh_button.dart';
 import 'package:ecuisine_mess/shared/widgets/buttons/app_save_button.dart';
 import 'package:ecuisine_mess/shared/widgets/inputs/app_switch_tile.dart';
@@ -49,6 +53,10 @@ class _OrganizationViewState extends State<_OrganizationView> {
   late final TextEditingController _notesCtrl;
   bool _isActive = true;
   String? _boundId;
+  String? _logoRaster;
+  Uint8List? _logoPreview;
+  bool _logoChanged = false;
+  bool _pickingLogo = false;
 
   @override
   void initState() {
@@ -86,6 +94,9 @@ class _OrganizationViewState extends State<_OrganizationView> {
 
   void _bind(Organization? org) {
     _boundId = org?.id;
+    _logoRaster = org?.logoRaster;
+    _logoPreview = ThermalLogo.tryParse(_logoRaster)?.toPng();
+    _logoChanged = false;
     _nameCtrl.text = org?.orgName ?? '';
     _trnCtrl.text = org?.trn ?? '';
     _addressCtrl.text = org?.address ?? '';
@@ -101,6 +112,40 @@ class _OrganizationViewState extends State<_OrganizationView> {
     _isActive = org?.isActive ?? true;
   }
 
+  Future<void> _chooseLogo() async {
+    setState(() => _pickingLogo = true);
+    try {
+      final logo = await pickOrganizationLogo();
+      if (!mounted || logo == null) return;
+      final preview = logo.toPng();
+      setState(() {
+        _logoRaster = logo.encode();
+        _logoPreview = preview;
+        _logoChanged = true;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      final message = error is FormatException
+          ? error.message
+          : error is UnsupportedError
+              ? error.message ?? 'File selection is unavailable'
+              : 'Could not open the logo image. Choose a valid PNG or JPEG.';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(message)),
+      );
+    } finally {
+      if (mounted) setState(() => _pickingLogo = false);
+    }
+  }
+
+  void _removeLogo() {
+    setState(() {
+      _logoRaster = null;
+      _logoPreview = null;
+      _logoChanged = true;
+    });
+  }
+
   void _save() {
     if (_formKey.currentState?.validate() != true) return;
     final existingId =
@@ -109,6 +154,8 @@ class _OrganizationViewState extends State<_OrganizationView> {
           OrganizationSaveRequested(
             SaveOrganizationParams(
               id: existingId,
+              logoRaster: _logoRaster,
+              writeLogo: _logoChanged,
               orgName: _nameCtrl.text.trim(),
               trn: _trnCtrl.text.trim().isEmpty ? null : _trnCtrl.text.trim(),
               address: _addressCtrl.text.trim().isEmpty
@@ -184,7 +231,7 @@ class _OrganizationViewState extends State<_OrganizationView> {
             _boundId != state.organization?.id;
         return MasterPage(
           title: 'Organization',
-          subtitle: 'Company details, TRN, and report print headers',
+          subtitle: 'Company details, TRN, logo, and report print headers',
           loading: initialLoad || awaitingBind,
           error: state.status == Status.failure && state.organization == null
               ? state.error
@@ -194,7 +241,7 @@ class _OrganizationViewState extends State<_OrganizationView> {
               .add(const OrganizationListStarted()),
           actions: [
             AppRefreshButton(
-              onPressed: submitting
+              onPressed: submitting || _pickingLogo
                   ? null
                   : () => context
                       .read<OrganizationListBloc>()
@@ -204,7 +251,7 @@ class _OrganizationViewState extends State<_OrganizationView> {
             AppSaveButton(
               label: state.organization == null ? 'Create' : 'Save',
               isLoading: submitting,
-              onPressed: submitting || initialLoad ? null : _save,
+              onPressed: submitting || initialLoad || _pickingLogo ? null : _save,
             ),
           ],
           child: initialLoad || awaitingBind
@@ -235,7 +282,53 @@ class _OrganizationViewState extends State<_OrganizationView> {
                                     ? 'Required'
                                     : null,
                               ),
-                              const SizedBox(height: 12),
+                              const SizedBox(height: 16),
+                              Text(
+                                'Company Logo',
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
+                              const SizedBox(height: 8),
+                              Container(
+                                height: 116,
+                                padding: const EdgeInsets.all(8),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  border: Border.all(color: Theme.of(context).dividerColor),
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                alignment: Alignment.center,
+                                child: _logoPreview == null
+                                    ? const Text('No logo uploaded', style: TextStyle(color: Colors.black54))
+                                    : Image.memory(
+                                        _logoPreview!,
+                                        fit: BoxFit.contain,
+                                        semanticLabel: 'Monochrome thermal logo preview',
+                                      ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'PNG or JPEG, up to 5 MB. Preview shows how the image will print in black and white.',
+                                style: Theme.of(context).textTheme.bodySmall,
+                              ),
+                              const SizedBox(height: 8),
+                              Wrap(
+                                spacing: 8,
+                                runSpacing: 8,
+                                children: [
+                                  OutlinedButton.icon(
+                                    onPressed: submitting || _pickingLogo ? null : _chooseLogo,
+                                    icon: const Icon(Icons.upload_file),
+                                    label: Text(_logoRaster == null ? 'Upload logo' : 'Replace logo'),
+                                  ),
+                                  if (_logoRaster != null)
+                                    TextButton.icon(
+                                      onPressed: submitting || _pickingLogo ? null : _removeLogo,
+                                      icon: const Icon(Icons.delete_outline),
+                                      label: const Text('Remove logo'),
+                                    ),
+                                ],
+                              ),
+                              const SizedBox(height: 16),
                               Row(
                                 children: [
                                   Expanded(

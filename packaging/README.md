@@ -34,6 +34,7 @@ Parameters:
 
 - **Database**: MariaDB runs on the standard port **`3306`** (the installer aborts if another MySQL/MariaDB/XAMPP already listens on it).
 - **Credentials**: User `user2grey` / password `user2grey`.
+- **Organization logo upgrade:** For an existing database, back up the database and stop the API before applying `database/migrations/004_organization_thermal_logo.sql` (also included in the full bundle's `sql\migrations` folder). Apply the additive migration before starting the new API; the installer does not automatically migrate existing databases. See [Organization thermal logo](../docs/organization-thermal-logo.md) for setup and printer checks.
 - **First Install**: Automatically creates `ecuisine_mess` and imports `database\schema.sql` and `database\seed.sql`.
 - **Upgrades / Updates**: If `%ProgramData%\eCuisine Mess\mariadb-data\mysql` already exists, database initialization and seed import are skipped, preserving all existing user data, members, and transactions.
 - **Go-Live**: Update `MESS_SUPERVISOR_PIN` and passwords in `%ProgramData%\eCuisine Mess\config.env`.

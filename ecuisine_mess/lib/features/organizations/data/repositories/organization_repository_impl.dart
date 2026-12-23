@@ -47,10 +47,11 @@ class OrganizationRepositoryImpl implements OrganizationRepository {
   }
 
   @override
-  Future<void> updateOrganization(Organization organization) async {
+  Future<void> updateOrganization(Organization organization, {bool writeLogo = false}) async {
     try {
       await _remote.updateOrganization(
         OrganizationModel.fromEntity(organization),
+        writeLogo: writeLogo,
       );
     } on Object catch (e) {
       throw mapException(e);

@@ -8,6 +8,7 @@ class Organization extends Equatable {
     this.address,
     this.addressToPrint,
     this.addressToPrintArabic,
+    this.logoRaster,
     this.currency = 'AED',
     this.phone,
     this.email,
@@ -24,6 +25,7 @@ class Organization extends Equatable {
   final String? address;
   final String? addressToPrint;
   final String? addressToPrintArabic;
+  final String? logoRaster;
   final String currency;
   final String? phone;
   final String? email;
@@ -43,6 +45,7 @@ class Organization extends Equatable {
         address,
         addressToPrint,
         addressToPrintArabic,
+        logoRaster,
         currency,
         phone,
         email,
