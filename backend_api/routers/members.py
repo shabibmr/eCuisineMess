@@ -6,9 +6,30 @@ from core.database import query, query_one, execute
 from core.paths import static_dir
 from core.security import new_id
 from core.errors import NotFoundException, MessException, RfidInUseException
-from schemas.members import MemberCreate, MemberUpdate, MemberStatusUpdate
+from schemas.members import (
+    MemberCreate,
+    MemberImportRequest,
+    MemberUpdate,
+    MemberStatusUpdate,
+)
 
 router = APIRouter(tags=["Members"])
+
+_GRADES = {"SENIOR", "JUNIOR"}
+
+
+def _clean_company(value: Optional[str]) -> Optional[str]:
+    if value is None:
+        return None
+    text = value.strip()
+    return text or None
+
+
+def _normalize_grade(value: Optional[str], default: str = "JUNIOR") -> str:
+    grade = (value if value is not None else default).strip().upper()
+    if grade not in _GRADES:
+        raise HTTPException(status_code=400, detail="grade must be SENIOR or JUNIOR")
+    return grade
 
 
 def _derive_member_status(member: Optional[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
@@ -29,7 +50,11 @@ def _derive_member_status(member: Optional[Dict[str, Any]]) -> Optional[Dict[str
 
 
 @router.get("/api/v1/members")
-def list_members(search: Optional[str] = None, status: Optional[str] = None):
+def list_members(
+    search: Optional[str] = None,
+    status: Optional[str] = None,
+    grade: Optional[str] = None,
+):
     sql = """SELECT m.*, c.cuisine_name, DATEDIFF(m.validity_end, CURDATE()) as days_left,
                     CASE 
                         WHEN m.status = 'SUSPENDED' THEN 'SUSPENDED'
@@ -38,8 +63,11 @@ def list_members(search: Optional[str] = None, status: Optional[str] = None):
                     END as derived_status
              FROM mess_members m 
              LEFT JOIN mess_cuisines c ON m.cuisine_id = c.id
-             WHERE 1=1"""
+             WHERE m.status <> 'SUSPENDED'"""
     params: List[Any] = []
+    if grade:
+        sql += " AND m.grade = %s"
+        params.append(_normalize_grade(grade))
     if status:
         sql += """ AND (
             CASE 
@@ -91,6 +119,107 @@ def get_member(member_id: str):
     return _derive_member_status(member)
 
 
+def _import_one(row, cuisines: Dict[str, str]) -> str:
+    """Create or update one member. Returns 'created' or 'updated'."""
+    name = (row.name or "").strip()
+    rfid = (row.rfid_tag or "").strip()
+    start = (row.validity_start or "").strip()
+    end = (row.validity_end or "").strip()
+    if not name:
+        raise MessException("VALIDATION_ERROR", "Name is required.", 400)
+    if not rfid:
+        raise MessException("VALIDATION_ERROR", "RFID is required.", 400)
+    if len(rfid) > 64:
+        raise MessException("VALIDATION_ERROR", "RFID is longer than 64 characters.", 400)
+    if not start or not end:
+        raise MessException("VALIDATION_ERROR", "Validity start and end are required (YYYY-MM-DD).", 400)
+    if start > end:
+        raise MessException("VALIDATION_ERROR", "Validity start must be on or before validity end.", 400)
+
+    status = (row.status or "ACTIVE").strip().upper() or "ACTIVE"
+    if status not in ("ACTIVE", "SUSPENDED"):
+        raise MessException("VALIDATION_ERROR", "Status must be ACTIVE or SUSPENDED.", 400)
+    grade = _normalize_grade(row.grade)
+
+    cuisine_id = None
+    cuisine_name = (row.cuisine or "").strip()
+    if cuisine_name:
+        cuisine_id = cuisines.get(cuisine_name.casefold())
+        if not cuisine_id:
+            raise MessException("VALIDATION_ERROR", f"Cuisine '{cuisine_name}' was not found.", 400)
+
+    phone = _clean_company(row.phone)
+    email = _clean_company(row.email)
+    company = _clean_company(row.company_name)
+
+    existing = query_one("SELECT id FROM mess_members WHERE rfid_tag = %s", (rfid,))
+    if existing:
+        execute(
+            """UPDATE mess_members
+               SET name = %s, phone = %s, email = %s, cuisine_id = %s,
+                   validity_start = %s, validity_end = %s, status = %s,
+                   grade = %s, company_name = %s
+               WHERE id = %s""",
+            (name, phone, email, cuisine_id, start, end, status, grade, company, existing["id"]),
+        )
+        return "updated"
+    execute(
+        """INSERT INTO mess_members
+           (id, name, rfid_tag, phone, email, cuisine_id, validity_start, validity_end, status, grade, company_name)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+        (new_id(), name, rfid, phone, email, cuisine_id, start, end, status, grade, company),
+    )
+    return "created"
+
+
+@router.post("/api/v1/members/import")
+def import_members(data: MemberImportRequest):
+    """Create or update members from a spreadsheet. Existing RFID tags are updated."""
+    if not data.rows:
+        raise HTTPException(status_code=400, detail="The file has no member rows.")
+    if len(data.rows) > 2000:
+        raise HTTPException(status_code=400, detail="Import at most 2000 members at a time.")
+
+    cuisine_rows = query("SELECT id, cuisine_name FROM mess_cuisines WHERE is_active = 1")
+    cuisines = {
+        (c["cuisine_name"] or "").strip().casefold(): c["id"]
+        for c in cuisine_rows
+        if (c.get("cuisine_name") or "").strip()
+    }
+
+    created = 0
+    updated = 0
+    errors: List[Dict[str, Any]] = []
+    seen_rfid = set()
+    for row in data.rows:
+        rfid_key = (row.rfid_tag or "").strip().casefold()
+        if rfid_key and rfid_key in seen_rfid:
+            errors.append({"row": row.row, "message": f"RFID '{row.rfid_tag.strip()}' is repeated in the file."})
+            continue
+        if rfid_key:
+            seen_rfid.add(rfid_key)
+        try:
+            action = _import_one(row, cuisines)
+        except MessException as exc:
+            errors.append({"row": row.row, "message": exc.message})
+            continue
+        except HTTPException as exc:
+            detail = exc.detail if isinstance(exc.detail, str) else "Invalid row."
+            errors.append({"row": row.row, "message": detail})
+            continue
+        if action == "updated":
+            updated += 1
+        else:
+            created += 1
+
+    return {
+        "created": created,
+        "updated": updated,
+        "errors": errors,
+        "message": f"Imported {created} new and updated {updated}. {len(errors)} row(s) skipped.",
+    }
+
+
 @router.post("/api/v1/members")
 def create_member(data: MemberCreate):
     rfid = data.rfid_tag.strip()
@@ -110,11 +239,12 @@ def create_member(data: MemberCreate):
         if not cuisine["is_active"]:
             raise HTTPException(status_code=400, detail="Invalid cuisine_id. Cuisine is inactive.")
 
+    grade = _normalize_grade(data.grade)
     mid = new_id()
     execute(
-        """INSERT INTO mess_members (id, name, rfid_tag, phone, email, cuisine_id, validity_start, validity_end, status, photo_url)
-           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
-        (mid, data.name.strip(), rfid, data.phone, data.email, data.cuisine_id, data.validity_start, data.validity_end, data.status, data.photo_url)
+        """INSERT INTO mess_members (id, name, rfid_tag, phone, email, cuisine_id, validity_start, validity_end, status, grade, company_name, photo_url)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+        (mid, data.name.strip(), rfid, data.phone, data.email, data.cuisine_id, data.validity_start, data.validity_end, data.status, grade, _clean_company(data.company_name), data.photo_url)
     )
     return {"id": mid, "message": "Member created successfully"}
 
@@ -151,14 +281,16 @@ def update_member(member_id: str, data: MemberUpdate):
     phone = data.phone if data.phone is not None else member["phone"]
     email = data.email if data.email is not None else member["email"]
     status = data.status if data.status is not None else member["status"]
+    grade = _normalize_grade(data.grade, default=member.get("grade") or "JUNIOR")
+    company_name = _clean_company(data.company_name) if data.company_name is not None else member.get("company_name")
     photo_url = data.photo_url if data.photo_url is not None else member["photo_url"]
 
     execute(
         """UPDATE mess_members 
            SET name = %s, rfid_tag = %s, phone = %s, email = %s, cuisine_id = %s, 
-               validity_start = %s, validity_end = %s, status = %s, photo_url = %s
+               validity_start = %s, validity_end = %s, status = %s, grade = %s, company_name = %s, photo_url = %s
            WHERE id = %s""",
-        (name, rfid, phone, email, cuisine_id, validity_start, validity_end, status, photo_url, member_id)
+        (name, rfid, phone, email, cuisine_id, validity_start, validity_end, status, grade, company_name, photo_url, member_id)
     )
     return {"success": True, "message": "Member updated successfully"}
 

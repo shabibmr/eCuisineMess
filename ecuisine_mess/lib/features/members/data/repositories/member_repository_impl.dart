@@ -3,6 +3,7 @@ import 'package:ecuisine_mess/features/members/data/datasources/member_remote_da
 import 'package:ecuisine_mess/features/members/domain/entities/cuisine_option.dart';
 import 'package:ecuisine_mess/features/members/domain/entities/member.dart';
 import 'package:ecuisine_mess/features/members/domain/entities/member_delete_result.dart';
+import 'package:ecuisine_mess/features/members/domain/entities/member_import_result.dart';
 import 'package:ecuisine_mess/features/members/domain/entities/rfid_availability.dart';
 import 'package:ecuisine_mess/features/members/domain/repositories/member_repository.dart';
 
@@ -12,10 +13,21 @@ class MemberRepositoryImpl implements MemberRepository {
   final MemberRemoteDataSource _remote;
 
   @override
-  Future<List<Member>> getMembers({String? search, String? status}) async {
+  Future<List<Member>> getMembers({
+    String? search,
+    String? status,
+    String? grade,
+  }) async {
     try {
-      final list = await _remote.getMembers(search: search, status: status);
-      return list.map((m) => m.toEntity()).toList();
+      final list = await _remote.getMembers(
+        search: search,
+        status: status,
+        grade: grade,
+      );
+      return list
+          .map((m) => m.toEntity())
+          .where((m) => m.status.toUpperCase() != 'SUSPENDED')
+          .toList();
     } on Object catch (e) {
       throw mapException(e);
     }
@@ -41,6 +53,8 @@ class MemberRepositoryImpl implements MemberRepository {
     required String validityStart,
     required String validityEnd,
     String status = 'ACTIVE',
+    String grade = 'JUNIOR',
+    String companyName = '',
   }) async {
     try {
       return await _remote.createMember(
@@ -52,6 +66,8 @@ class MemberRepositoryImpl implements MemberRepository {
         validityStart: validityStart,
         validityEnd: validityEnd,
         status: status,
+        grade: grade,
+        companyName: companyName,
       );
     } on Object catch (e) {
       throw mapException(e);
@@ -69,6 +85,8 @@ class MemberRepositoryImpl implements MemberRepository {
     String? validityStart,
     String? validityEnd,
     String? status,
+    String? grade,
+    String? companyName,
   }) async {
     try {
       await _remote.updateMember(
@@ -81,6 +99,8 @@ class MemberRepositoryImpl implements MemberRepository {
         validityStart: validityStart,
         validityEnd: validityEnd,
         status: status,
+        grade: grade,
+        companyName: companyName,
       );
     } on Object catch (e) {
       throw mapException(e);
@@ -104,6 +124,17 @@ class MemberRepositoryImpl implements MemberRepository {
         conflictingMemberId: found.id,
         conflictingMemberName: found.name,
       );
+    } on Object catch (e) {
+      throw mapException(e);
+    }
+  }
+
+  @override
+  Future<MemberImportResult> importMembers(
+    List<Map<String, dynamic>> rows,
+  ) async {
+    try {
+      return await _remote.importMembers(rows);
     } on Object catch (e) {
       throw mapException(e);
     }

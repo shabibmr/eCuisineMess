@@ -16,4 +16,6 @@ abstract interface class OrganizationRepository {
   Future<void> updateReportEmail(String id, String reportEmail);
 
   Future<void> deleteOrganization(String id);
+
+  Future<String> uploadLogo(String id, String filePath);
 }

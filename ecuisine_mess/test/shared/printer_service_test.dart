@@ -15,6 +15,8 @@ const _slip = TokenSlipData(
   mealType: 'Lunch',
   date: '2026-10-06',
   time: '12:00',
+  grade: 'SENIOR',
+  companyName: 'DIT UAE',
   items: [TokenSlipLine(name: 'Rice', quantity: 2)],
 );
 
@@ -87,6 +89,8 @@ void main() {
       expect(t, contains('Ali'));
       expect(t, contains('Rice'));
       expect(t, contains('x2'));
+      expect(t, contains('DIT UAE'));
+      expect(t, contains('Senior'));
       expect(t, isNot(contains('DUPLICATE')));
     });
 

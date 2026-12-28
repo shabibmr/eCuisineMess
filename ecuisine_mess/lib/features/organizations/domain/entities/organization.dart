@@ -15,6 +15,7 @@ class Organization extends Equatable {
     this.contactPerson,
     this.website,
     this.notes,
+    this.logoUrl,
     this.isActive = true,
   });
 
@@ -33,6 +34,7 @@ class Organization extends Equatable {
   final String? contactPerson;
   final String? website;
   final String? notes;
+  final String? logoUrl;
   final bool isActive;
 
   @override
@@ -50,6 +52,7 @@ class Organization extends Equatable {
         contactPerson,
         website,
         notes,
+        logoUrl,
         isActive,
       ];
 }

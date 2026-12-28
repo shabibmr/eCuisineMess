@@ -1,7 +1,13 @@
+import 'dart:io';
+
+import 'package:ecuisine_mess/core/config/app_config.dart';
 import 'package:ecuisine_mess/core/di/injection.dart';
+import 'package:ecuisine_mess/core/error/failures.dart';
 import 'package:ecuisine_mess/core/utils/status.dart';
 import 'package:ecuisine_mess/features/organizations/domain/entities/organization.dart';
+import 'package:ecuisine_mess/features/organizations/domain/repositories/organization_repository.dart';
 import 'package:ecuisine_mess/features/organizations/domain/usecases/save_organization.dart';
+import 'package:ecuisine_mess/shared/services/org_logo_cache.dart';
 import 'package:ecuisine_mess/features/organizations/presentation/bloc/organization_list_bloc.dart';
 import 'package:ecuisine_mess/shared/widgets/buttons/app_refresh_button.dart';
 import 'package:ecuisine_mess/shared/widgets/buttons/app_save_button.dart';
@@ -48,6 +54,7 @@ class _OrganizationViewState extends State<_OrganizationView> {
   late final TextEditingController _websiteCtrl;
   late final TextEditingController _notesCtrl;
   bool _isActive = true;
+  bool _uploadingLogo = false;
   String? _boundId;
 
   @override
@@ -99,6 +106,57 @@ class _OrganizationViewState extends State<_OrganizationView> {
     _websiteCtrl.text = org?.website ?? '';
     _notesCtrl.text = org?.notes ?? '';
     _isActive = org?.isActive ?? true;
+  }
+
+  Future<String?> _pickLogoFile() async {
+    final result = await Process.run('powershell', [
+      '-NoProfile',
+      '-STA',
+      '-Command',
+      r'''
+Add-Type -AssemblyName System.Windows.Forms
+$dialog = New-Object System.Windows.Forms.OpenFileDialog
+$dialog.Filter = "Images (*.png;*.jpg;*.jpeg)|*.png;*.jpg;*.jpeg"
+$dialog.Title = "Organization logo"
+if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
+  Write-Output $dialog.FileName
+}
+''',
+    ]);
+    final path = (result.stdout as String).toString().trim();
+    if (path.isEmpty) return null;
+    return path;
+  }
+
+  Future<void> _uploadLogo() async {
+    final id = context.read<OrganizationListBloc>().state.organization?.id;
+    if (id == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Save the organization before uploading a logo')),
+      );
+      return;
+    }
+    final path = await _pickLogoFile();
+    if (path == null || !mounted) return;
+    setState(() => _uploadingLogo = true);
+    try {
+      await sl<OrganizationRepository>().uploadLogo(id, path);
+      sl<OrgLogoCache>().invalidate();
+      if (!mounted) return;
+      context
+          .read<OrganizationListBloc>()
+          .add(const OrganizationListRefreshed());
+    } on Failure catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.toString())));
+      }
+    } finally {
+      if (mounted) setState(() => _uploadingLogo = false);
+    }
   }
 
   void _save() {
@@ -234,6 +292,15 @@ class _OrganizationViewState extends State<_OrganizationView> {
                                 validator: (v) => (v == null || v.trim().isEmpty)
                                     ? 'Required'
                                     : null,
+                              ),
+                              const SizedBox(height: 12),
+                              _LogoUpload(
+                                logoUrl: state.organization?.logoUrl,
+                                enabled: state.organization != null &&
+                                    !submitting &&
+                                    !_uploadingLogo,
+                                uploading: _uploadingLogo,
+                                onUpload: _uploadLogo,
                               ),
                               const SizedBox(height: 12),
                               Row(
@@ -412,6 +479,64 @@ class _OrganizationViewState extends State<_OrganizationView> {
                 ),
         );
       },
+    );
+  }
+}
+
+class _LogoUpload extends StatelessWidget {
+  const _LogoUpload({
+    required this.logoUrl,
+    required this.enabled,
+    required this.uploading,
+    required this.onUpload,
+  });
+
+  final String? logoUrl;
+  final bool enabled;
+  final bool uploading;
+  final VoidCallback onUpload;
+
+  @override
+  Widget build(BuildContext context) {
+    final url = logoUrl;
+    final absolute = url == null
+        ? null
+        : (url.startsWith('http') ? url : '${sl<AppConfig>().baseUrl}$url');
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Container(
+          width: 96,
+          height: 64,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            border: Border.all(color: Colors.black26),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: absolute == null
+              ? const Text('No logo', style: TextStyle(fontSize: 12))
+              : Image.network(
+                  absolute,
+                  key: ValueKey(absolute),
+                  height: 56,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, _, _) =>
+                      const Icon(Icons.broken_image_outlined),
+                ),
+        ),
+        const SizedBox(width: 12),
+        OutlinedButton.icon(
+          onPressed: enabled ? onUpload : null,
+          icon: uploading
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.upload_outlined),
+          label: Text(uploading ? 'Uploading…' : 'Upload logo'),
+        ),
+      ],
     );
   }
 }

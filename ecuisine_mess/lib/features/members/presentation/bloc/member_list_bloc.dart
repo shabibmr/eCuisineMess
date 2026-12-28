@@ -5,6 +5,7 @@ import 'package:ecuisine_mess/features/members/domain/entities/cuisine_option.da
 import 'package:ecuisine_mess/features/members/domain/entities/member.dart';
 import 'package:ecuisine_mess/features/members/domain/entities/rfid_availability.dart';
 import 'package:ecuisine_mess/features/members/domain/usecases/check_rfid_available.dart';
+import 'package:ecuisine_mess/features/members/domain/usecases/delete_member.dart';
 import 'package:ecuisine_mess/features/members/domain/usecases/get_cuisine_options.dart';
 import 'package:ecuisine_mess/features/members/domain/usecases/get_members.dart';
 import 'package:ecuisine_mess/features/members/domain/usecases/save_member.dart';
@@ -20,10 +21,12 @@ class MemberListBloc extends Bloc<MemberListEvent, MemberListState> {
     required GetCuisineOptions getCuisineOptions,
     required SaveMember saveMember,
     required CheckRfidAvailable checkRfidAvailable,
+    required DeleteMember deleteMember,
   })  : _getMembers = getMembers,
         _getCuisineOptions = getCuisineOptions,
         _saveMember = saveMember,
         _checkRfidAvailable = checkRfidAvailable,
+        _deleteMember = deleteMember,
         super(const MemberListState()) {
     on<MemberListStarted>(_onStarted);
     on<MemberListRefreshed>(_onRefresh);
@@ -32,8 +35,13 @@ class MemberListBloc extends Bloc<MemberListEvent, MemberListState> {
       _onStatusFilterChanged,
       transformer: restartable(),
     );
+    on<MemberListGradeFilterChanged>(
+      _onGradeFilterChanged,
+      transformer: restartable(),
+    );
     on<MemberSaveRequested>(_onSave, transformer: droppable());
     on<MemberRfidCheckRequested>(_onRfidCheck, transformer: droppable());
+    on<MemberDeleteRequested>(_onDelete, transformer: droppable());
     on<MemberListNoticeConsumed>(_onNoticeConsumed);
     on<MemberRfidCheckCleared>(_onRfidCheckCleared);
   }
@@ -42,6 +50,7 @@ class MemberListBloc extends Bloc<MemberListEvent, MemberListState> {
   final GetCuisineOptions _getCuisineOptions;
   final SaveMember _saveMember;
   final CheckRfidAvailable _checkRfidAvailable;
+  final DeleteMember _deleteMember;
 
   Future<void> _onStarted(
     MemberListStarted event,
@@ -50,7 +59,7 @@ class MemberListBloc extends Bloc<MemberListEvent, MemberListState> {
     emit(state.copyWith(status: Status.loading, clearError: true));
     try {
       final results = await Future.wait([
-        _getMembers(const GetMembersParams()),
+        _getMembers(_queryParams(const MemberListState())),
         _getCuisineOptions(const GetCuisineOptionsParams()),
       ]);
       emit(
@@ -105,14 +114,32 @@ class MemberListBloc extends Bloc<MemberListEvent, MemberListState> {
     await _fetchMembers(emit);
   }
 
+  Future<void> _onGradeFilterChanged(
+    MemberListGradeFilterChanged event,
+    Emitter<MemberListState> emit,
+  ) async {
+    emit(
+      state.copyWith(
+        status: Status.loading,
+        gradeFilter: event.grade,
+        clearGradeFilter: event.grade == null,
+        clearError: true,
+      ),
+    );
+    await _fetchMembers(emit);
+  }
+
+  GetMembersParams _queryParams(MemberListState source) {
+    return GetMembersParams(
+      search: source.search.isEmpty ? null : source.search,
+      status: source.statusFilter,
+      grade: source.gradeFilter,
+    );
+  }
+
   Future<void> _fetchMembers(Emitter<MemberListState> emit) async {
     try {
-      final members = await _getMembers(
-        GetMembersParams(
-          search: state.search.isEmpty ? null : state.search,
-          status: state.statusFilter,
-        ),
-      );
+      final members = await _getMembers(_queryParams(state));
       emit(
         state.copyWith(
           status: Status.success,
@@ -152,12 +179,7 @@ class MemberListBloc extends Bloc<MemberListEvent, MemberListState> {
       }
 
       await _saveMember(event.params);
-      final members = await _getMembers(
-        GetMembersParams(
-          search: state.search.isEmpty ? null : state.search,
-          status: state.statusFilter,
-        ),
-      );
+      final members = await _getMembers(_queryParams(state));
       emit(
         state.copyWith(
           status: Status.success,
@@ -167,6 +189,29 @@ class MemberListBloc extends Bloc<MemberListEvent, MemberListState> {
               : 'Member updated',
           clearError: true,
           clearRfidAvailability: true,
+        ),
+      );
+    } on Failure catch (e) {
+      emit(state.copyWith(status: Status.failure, error: e.message));
+    } catch (e) {
+      emit(state.copyWith(status: Status.failure, error: e.toString()));
+    }
+  }
+
+  Future<void> _onDelete(
+    MemberDeleteRequested event,
+    Emitter<MemberListState> emit,
+  ) async {
+    emit(state.copyWith(status: Status.submitting, clearError: true));
+    try {
+      final result = await _deleteMember(DeleteMemberParams(event.id));
+      final members = await _getMembers(_queryParams(state));
+      emit(
+        state.copyWith(
+          status: Status.success,
+          members: members,
+          notice: result.message,
+          clearError: true,
         ),
       );
     } on Failure catch (e) {

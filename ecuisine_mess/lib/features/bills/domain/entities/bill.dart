@@ -30,6 +30,8 @@ class Bill extends Equatable {
     required this.memberName,
     required this.cuisineName,
     required this.mealType,
+    this.grade = 'JUNIOR',
+    this.companyName = '',
     this.totalAmount = 0,
     required this.status,
     this.isOverride = false,
@@ -46,6 +48,8 @@ class Bill extends Equatable {
   final String memberName;
   final String cuisineName;
   final String mealType;
+  final String grade;
+  final String companyName;
   final double totalAmount;
   final String status;
   final bool isOverride;
@@ -62,6 +66,8 @@ class Bill extends Equatable {
         mealType: mealType,
         date: billDate,
         time: billTime,
+        grade: grade,
+        companyName: companyName,
         items: items
             .map((e) => TokenSlipLine(name: e.name, quantity: e.quantity))
             .toList(),
@@ -77,6 +83,8 @@ class Bill extends Equatable {
         memberName,
         cuisineName,
         mealType,
+        grade,
+        companyName,
         totalAmount,
         status,
         isOverride,

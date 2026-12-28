@@ -10,6 +10,8 @@ class BillModel {
     required this.memberName,
     required this.cuisineName,
     required this.mealType,
+    this.grade = 'JUNIOR',
+    this.companyName = '',
     this.totalAmount = 0,
     required this.status,
     this.isOverride = false,
@@ -26,6 +28,8 @@ class BillModel {
   final String memberName;
   final String cuisineName;
   final String mealType;
+  final String grade;
+  final String companyName;
   final double totalAmount;
   final String status;
   final bool isOverride;
@@ -62,6 +66,8 @@ class BillModel {
           json['cuisine']?.toString() ??
           '',
       mealType: json['meal_type']?.toString() ?? '',
+      grade: (json['member_grade'] ?? json['grade'])?.toString() ?? 'JUNIOR',
+      companyName: json['company_name']?.toString() ?? '',
       totalAmount:
           double.tryParse(json['total_amount']?.toString() ?? '0') ?? 0,
       status: json['status']?.toString() ?? 'SERVED',
@@ -81,6 +87,8 @@ class BillModel {
         memberName: memberName,
         cuisineName: cuisineName,
         mealType: mealType,
+        grade: grade,
+        companyName: companyName,
         totalAmount: totalAmount,
         status: status,
         isOverride: isOverride,

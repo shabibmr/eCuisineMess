@@ -24,6 +24,7 @@ dependencies:
   logger: ^2.8.0
   printing: ^5.15.1
   pdf: ^3.13.1
+  image: ^4.10.1
   win32: ^5.5.4
   ffi: ^2.2.0
   path: ^1.9.1

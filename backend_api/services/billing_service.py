@@ -171,6 +171,8 @@ def issue_token(payload: IssueTokenRequest, current_user: Optional[Dict[str, Any
             "date": today_str,
             "time": now_time_str,
             "member_name": member["name"],
+            "member_grade": member.get("grade") or "JUNIOR",
+            "company_name": member.get("company_name") or "",
             "cuisine": member["cuisine_name"],
             "meal_type": target_meal,
             "items": [{"name": it["item_name"], "quantity": float(it["quantity"])} for it in items_to_insert],

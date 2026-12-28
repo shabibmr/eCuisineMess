@@ -1,12 +1,19 @@
+import 'dart:io';
+
 import 'package:ecuisine_mess/core/di/injection.dart';
 import 'package:ecuisine_mess/core/error/failures.dart';
 import 'package:ecuisine_mess/core/utils/status.dart';
 import 'package:ecuisine_mess/features/members/domain/entities/cuisine_option.dart';
+import 'package:ecuisine_mess/features/members/data/member_workbook.dart';
 import 'package:ecuisine_mess/features/members/domain/entities/member.dart';
+import 'package:ecuisine_mess/features/members/domain/entities/member_import_result.dart';
+import 'package:ecuisine_mess/features/members/domain/repositories/member_repository.dart';
 import 'package:ecuisine_mess/features/members/domain/usecases/check_rfid_available.dart';
 import 'package:ecuisine_mess/features/members/domain/usecases/save_member.dart';
 import 'package:ecuisine_mess/features/members/presentation/bloc/member_list_bloc.dart';
+import 'package:ecuisine_mess/shared/services/file_export_service.dart';
 import 'package:ecuisine_mess/shared/widgets/badges/app_status_badge.dart';
+import 'package:ecuisine_mess/shared/widgets/dialogs/app_confirm_dialog.dart';
 import 'package:ecuisine_mess/shared/widgets/buttons/app_create_button.dart';
 import 'package:ecuisine_mess/shared/widgets/buttons/app_refresh_button.dart';
 import 'package:ecuisine_mess/shared/widgets/inputs/app_date_picker_field.dart';
@@ -67,6 +74,136 @@ class _MemberListView extends StatelessWidget {
     }
   }
 
+  Future<void> _confirmDelete(BuildContext context, Member member) async {
+    final confirmed = await AppConfirmDialog.show(
+      context: context,
+      title: 'Delete Member?',
+      message:
+          'Delete "${member.name}" only if this member is not used on any bill.\n\n'
+          'Unused members are removed. A member with billing history stays on '
+          'the register and is marked SUSPENDED.',
+      confirmLabel: 'Delete',
+      isDestructive: true,
+    );
+
+    if (confirmed && context.mounted) {
+      context.read<MemberListBloc>().add(MemberDeleteRequested(member.id));
+    }
+  }
+
+  Future<void> _downloadTemplate(BuildContext context) async {
+    try {
+      final path = await sl<FileExportService>().save(
+        'members_import_template.xlsx',
+        buildMemberImportTemplate(),
+      );
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Template saved to $path')),
+      );
+    } on Failure catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    }
+  }
+
+  Future<String?> _pickExcel() async {
+    final result = await Process.run('powershell', [
+      '-NoProfile',
+      '-STA',
+      '-Command',
+      r'''
+Add-Type -AssemblyName System.Windows.Forms
+$dialog = New-Object System.Windows.Forms.OpenFileDialog
+$dialog.Filter = "Excel workbook (*.xlsx)|*.xlsx"
+$dialog.Title = "Import members"
+if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
+  Write-Output $dialog.FileName
+}
+''',
+    ]);
+    final path = (result.stdout as String).trim();
+    return path.isEmpty ? null : path;
+  }
+
+  Future<void> _importExcel(BuildContext context) async {
+    final path = await _pickExcel();
+    if (path == null || !context.mounted) return;
+    try {
+      final bytes = await File(path).readAsBytes();
+      final sheet = readMemberImportSheet(bytes);
+      if (sheet.rows.isEmpty) {
+        _showImportResult(
+          context,
+          MemberImportResult(
+            created: 0,
+            updated: 0,
+            message: sheet.errors.isEmpty
+                ? 'Nothing to import.'
+                : 'Nothing was imported.',
+            errors: [
+              for (final message in sheet.errors)
+                MemberImportError(row: 0, message: message),
+            ],
+          ),
+        );
+        return;
+      }
+      final result = await sl<MemberRepository>().importMembers(sheet.rows);
+      if (!context.mounted) return;
+      final merged = MemberImportResult(
+        created: result.created,
+        updated: result.updated,
+        message: result.message,
+        errors: [
+          ...result.errors,
+          for (final message in sheet.errors)
+            MemberImportError(row: 0, message: message),
+        ],
+      );
+      context.read<MemberListBloc>().add(const MemberListRefreshed());
+      _showImportResult(context, merged);
+    } on Failure catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not read the workbook: $e')),
+      );
+    }
+  }
+
+  void _showImportResult(BuildContext context, MemberImportResult result) {
+    final lines = <String>[
+      'Created: ${result.created}',
+      'Updated: ${result.updated}',
+      if (result.errors.isNotEmpty) 'Skipped:',
+      for (final error in result.errors.take(12))
+        error.row > 0 ? 'Row ${error.row}: ${error.message}' : error.message,
+    ];
+    if (result.errors.length > 12) {
+      lines.add('…and ${result.errors.length - 12} more');
+    }
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Member import'),
+        content: SingleChildScrollView(child: Text(lines.join('\n'))),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
 
   @override
   Widget build(BuildContext context) {
@@ -109,6 +246,18 @@ class _MemberListView extends StatelessWidget {
           isEmpty: !loading && !showError && state.members.isEmpty,
           emptyMessage: 'No members found',
           actions: [
+            OutlinedButton.icon(
+              onPressed: () => _downloadTemplate(context),
+              icon: const Icon(Icons.download_outlined, size: 18),
+              label: const Text('Template'),
+            ),
+            const SizedBox(width: 8),
+            OutlinedButton.icon(
+              onPressed: () => _importExcel(context),
+              icon: const Icon(Icons.upload_file_outlined, size: 18),
+              label: const Text('Import'),
+            ),
+            const SizedBox(width: 8),
             AppRefreshButton(
               onPressed: () => context
                   .read<MemberListBloc>()
@@ -133,14 +282,29 @@ class _MemberListView extends StatelessWidget {
               ),
               const SizedBox(width: 12),
               SizedBox(
-                width: 160,
+                width: 150,
+                child: AppDropdown<String?>(
+                  value: state.gradeFilter,
+                  label: 'Grade',
+                  placeholderLabel: 'All',
+                  items: const [
+                    AppDropdownItem(value: 'SENIOR', label: 'Senior'),
+                    AppDropdownItem(value: 'JUNIOR', label: 'Junior'),
+                  ],
+                  onChanged: (v) => context
+                      .read<MemberListBloc>()
+                      .add(MemberListGradeFilterChanged(v)),
+                ),
+              ),
+              const SizedBox(width: 12),
+              SizedBox(
+                width: 150,
                 child: AppDropdown<String?>(
                   value: state.statusFilter,
                   label: 'Status',
                   placeholderLabel: 'All',
                   items: const [
                     AppDropdownItem(value: 'ACTIVE', label: 'ACTIVE'),
-                    AppDropdownItem(value: 'SUSPENDED', label: 'SUSPENDED'),
                     AppDropdownItem(value: 'EXPIRED', label: 'EXPIRED'),
                   ],
                   onChanged: (v) => context
@@ -172,7 +336,7 @@ class _MemberListView extends StatelessWidget {
                     ),
                   ),
                   title: Text(
-                    m.name,
+                    '${m.name} · ${m.gradeLabel}',
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                   subtitle: Text(
@@ -215,6 +379,15 @@ class _MemberListView extends StatelessWidget {
                                 : AppStatusType.active),
                         compact: true,
                       ),
+                      IconButton(
+                        tooltip: 'Delete member',
+                        icon: const Icon(
+                          Icons.delete_outline,
+                          size: 20,
+                          color: Colors.red,
+                        ),
+                        onPressed: () => _confirmDelete(context, m),
+                      ),
                     ],
                   ),
                 ),
@@ -249,10 +422,12 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
   late final TextEditingController _rfidCtrl;
   late final TextEditingController _phoneCtrl;
   late final TextEditingController _emailCtrl;
+  late final TextEditingController _companyCtrl;
   late String _validityStart;
   late String _validityEnd;
   String? _cuisineId;
   late String _status;
+  late String _grade;
   String? _rfidError;
   bool _rfidChecking = false;
 
@@ -267,6 +442,7 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
     _rfidCtrl = TextEditingController(text: member?.rfidTag ?? '');
     _phoneCtrl = TextEditingController(text: member?.phone ?? '');
     _emailCtrl = TextEditingController(text: member?.email ?? '');
+    _companyCtrl = TextEditingController(text: member?.companyName ?? '');
 
     final today = DateTime.now();
     _validityStart = member?.validityStart.isNotEmpty == true
@@ -286,6 +462,7 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
     _status = member?.status.toUpperCase() == 'SUSPENDED'
         ? 'SUSPENDED'
         : 'ACTIVE';
+    _grade = member?.grade.toUpperCase() == 'SENIOR' ? 'SENIOR' : 'JUNIOR';
   }
 
   @override
@@ -294,6 +471,7 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
     _rfidCtrl.dispose();
     _phoneCtrl.dispose();
     _emailCtrl.dispose();
+    _companyCtrl.dispose();
     super.dispose();
   }
 
@@ -373,10 +551,12 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
         rfidTag: _rfidCtrl.text.trim(),
         phone: _phoneCtrl.text.trim().isEmpty ? null : _phoneCtrl.text.trim(),
         email: _emailCtrl.text.trim().isEmpty ? null : _emailCtrl.text.trim(),
+        companyName: _companyCtrl.text.trim(),
         cuisineId: _cuisineId,
         validityStart: _validityStart,
         validityEnd: _validityEnd,
         status: _status,
+        grade: _grade,
       ),
     );
   }
@@ -457,6 +637,14 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
                   },
                 ),
                 const SizedBox(height: 12),
+                TextFormField(
+                  controller: _companyCtrl,
+                  decoration: const InputDecoration(
+                    labelText: 'Company',
+                    border: OutlineInputBorder(),
+                  ),
+                ),
+                const SizedBox(height: 12),
                 AppDropdown<String?>(
                   key: ValueKey('cuisine-$_cuisineId'),
                   value: _cuisineId,
@@ -501,6 +689,19 @@ class _MemberFormDialogState extends State<_MemberFormDialog> {
                   ],
                 ),
                 const SizedBox(height: 8),
+                AppDropdown<String>(
+                  key: ValueKey('grade-$_grade'),
+                  value: _grade,
+                  label: 'Grade',
+                  items: const [
+                    AppDropdownItem(value: 'SENIOR', label: 'Senior'),
+                    AppDropdownItem(value: 'JUNIOR', label: 'Junior'),
+                  ],
+                  onChanged: (v) {
+                    if (v != null) setState(() => _grade = v);
+                  },
+                ),
+                const SizedBox(height: 12),
                 AppDropdown<String>(
                   key: ValueKey('status-$_status'),
                   value: _status,

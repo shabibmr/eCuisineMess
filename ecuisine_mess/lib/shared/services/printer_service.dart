@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:ecuisine_mess/core/config/constants.dart';
 import 'package:ecuisine_mess/shared/services/escpos_slip_builder.dart';
+import 'package:ecuisine_mess/shared/services/org_logo_cache.dart';
 import 'package:ecuisine_mess/shared/services/printer_settings.dart';
 import 'package:ecuisine_mess/shared/services/windows_raw_printer.dart';
 import 'package:ecuisine_mess/shared/models/token_slip_data.dart';
@@ -47,11 +48,12 @@ Future<Printer> resolvePrinter(String wanted) async {
 /// Delegates to the implementation chosen in [PrinterSettings] at print time,
 /// so changing the mode in settings takes effect immediately.
 class ConfiguredPrinterService implements PrinterService {
-  ConfiguredPrinterService(this.settings)
-      : _escPos = EscPosPrinterService(settings),
-        _pdf = SpoolerPrinterService(settings);
+  ConfiguredPrinterService(this.settings, this.logos)
+      : _escPos = EscPosPrinterService(settings, logos: logos),
+        _pdf = SpoolerPrinterService(settings, logos: logos);
 
   final PrinterSettings settings;
+  final OrgLogoCache logos;
   final EscPosPrinterService _escPos;
   final SpoolerPrinterService _pdf;
 
@@ -67,15 +69,17 @@ class ConfiguredPrinterService implements PrinterService {
 
 /// Raw ESC/POS to a thermal printer through its Windows queue (USB).
 class EscPosPrinterService implements PrinterService {
-  EscPosPrinterService(this._settings);
+  EscPosPrinterService(this._settings, {OrgLogoCache? logos}) : _logos = logos;
 
   final PrinterSettings _settings;
+  final OrgLogoCache? _logos;
 
   @override
   Future<void> printSlip(TokenSlipData data, {bool duplicate = false}) async {
     final printer = await resolvePrinter(_settings.printerName);
+    final logo = await _logos?.load();
     final bytes = EscPosSlipBuilder(widthMm: _settings.widthMm)
-        .build(data, duplicate: duplicate);
+        .build(data, duplicate: duplicate, logoBytes: logo);
     writeRawToPrinter(printer.name, bytes, 'Token ${data.tokenNumber}');
   }
 
@@ -91,16 +95,22 @@ class EscPosPrinterService implements PrinterService {
 /// Windows driver path: renders the slip to a roll-sized PDF and sends it to
 /// the configured (or default) printer.
 class SpoolerPrinterService implements PrinterService {
-  SpoolerPrinterService(this._settings);
+  SpoolerPrinterService(this._settings, {OrgLogoCache? logos}) : _logos = logos;
 
   final PrinterSettings _settings;
+  final OrgLogoCache? _logos;
 
   int get widthMm => _settings.widthMm;
 
   @override
   Future<void> printSlip(TokenSlipData data, {bool duplicate = false}) async {
     final printer = await resolvePrinter(_settings.printerName);
-    final bytes = await buildSlipPdf(data, duplicate: duplicate);
+    final logo = await _logos?.load();
+    final bytes = await buildSlipPdf(
+      data,
+      duplicate: duplicate,
+      logoBytes: logo,
+    );
     final ok = await Printing.directPrintPdf(
       printer: printer,
       onLayout: (_) async => bytes,
@@ -184,6 +194,7 @@ class SpoolerPrinterService implements PrinterService {
   Future<Uint8List> buildSlipPdf(
     TokenSlipData data, {
     bool duplicate = false,
+    Uint8List? logoBytes,
   }) async {
     final doc = pw.Document();
     const small = pw.TextStyle(fontSize: 8);
@@ -200,6 +211,14 @@ class SpoolerPrinterService implements PrinterService {
         build: (_) => pw.Column(
           crossAxisAlignment: pw.CrossAxisAlignment.stretch,
           children: [
+            if (logoBytes != null)
+              pw.Center(
+                child: pw.Image(
+                  pw.MemoryImage(logoBytes),
+                  height: 42,
+                ),
+              ),
+            if (logoBytes != null) pw.SizedBox(height: 4),
             pw.Center(
               child: pw.Text(
                 AppConstants.appName,
@@ -226,6 +245,8 @@ class SpoolerPrinterService implements PrinterService {
             ),
             pw.SizedBox(height: 4),
             row('Member', data.memberName),
+            row('Company', data.companyName),
+            row('Grade', data.gradeLabel),
             row('Meal', '${data.mealType} - ${data.cuisine}'),
             row('Date', '${data.date} ${data.time}'),
             pw.Divider(),

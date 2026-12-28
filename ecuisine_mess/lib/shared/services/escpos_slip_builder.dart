@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:ecuisine_mess/core/config/constants.dart';
 import 'package:ecuisine_mess/shared/models/token_slip_data.dart';
+import 'package:image/image.dart' as img;
 
 /// Builds ESC/POS bytes for the token slip. Pure — no I/O, easy to test.
 ///
@@ -16,13 +17,24 @@ class EscPosSlipBuilder {
   /// Characters per line in the normal font (Font A).
   int get columns => widthMm == 58 ? 32 : 48;
 
-  Uint8List build(TokenSlipData d, {bool duplicate = false}) {
+  Uint8List build(
+    TokenSlipData d, {
+    bool duplicate = false,
+    Uint8List? logoBytes,
+  }) {
     final b = BytesBuilder();
     void raw(List<int> bytes) => b.add(bytes);
     void line(String s) => b.add([...ascii.encode(_clean(s)), 0x0A]);
 
     raw([0x1B, 0x40]); // initialise
     raw([0x1B, 0x61, 0x01]); // centre
+    final logo = logoBytes == null
+        ? null
+        : escPosRaster(logoBytes, maxWidthDots: widthMm == 58 ? 200 : 280);
+    if (logo != null) {
+      raw(logo);
+      line('');
+    }
     raw([0x1B, 0x45, 0x01]); // bold on
     line(AppConstants.appName);
     raw([0x1B, 0x45, 0x00]);
@@ -37,6 +49,8 @@ class EscPosSlipBuilder {
     raw([0x1B, 0x61, 0x00]); // left
     line('');
     line(_pair('Member', d.memberName));
+    line(_pair('Company', d.companyName));
+    line(_pair('Grade', d.gradeLabel));
     line(_pair('Meal', '${d.mealType} - ${d.cuisine}'));
     line(_pair('Date', '${d.date} ${d.time}'));
     line(_rule());
@@ -101,6 +115,50 @@ class EscPosSlipBuilder {
     }
     if (cur.isNotEmpty) lines.add(cur);
     return lines;
+  }
+
+  /// GS v 0 raster. Dark pixels print. Returns null when the file is not an image.
+  static Uint8List? escPosRaster(
+    Uint8List bytes, {
+    required int maxWidthDots,
+    int maxHeightDots = 120,
+  }) {
+    final decoded = img.decodeImage(bytes);
+    if (decoded == null) return null;
+    var image = decoded.width > maxWidthDots
+        ? img.copyResize(decoded, width: maxWidthDots)
+        : decoded;
+    if (image.height > maxHeightDots) {
+      image = img.copyResize(image, height: maxHeightDots);
+    }
+    image = img.grayscale(image);
+
+    final widthBytes = (image.width + 7) ~/ 8;
+    final out = BytesBuilder()
+      ..add([
+        0x1D,
+        0x76,
+        0x30,
+        0x00,
+        widthBytes & 0xFF,
+        (widthBytes >> 8) & 0xFF,
+        image.height & 0xFF,
+        (image.height >> 8) & 0xFF,
+      ]);
+    for (var y = 0; y < image.height; y++) {
+      for (var xb = 0; xb < widthBytes; xb++) {
+        var byte = 0;
+        for (var bit = 0; bit < 8; bit++) {
+          final x = xb * 8 + bit;
+          if (x >= image.width) continue;
+          final lum = image.getPixel(x, y).luminance.toDouble();
+          final dark = lum <= 1 ? lum < 0.65 : lum < 160;
+          if (dark) byte |= 0x80 >> bit;
+        }
+        out.addByte(byte);
+      }
+    }
+    return out.toBytes();
   }
 
   String _rule() => '-' * columns;

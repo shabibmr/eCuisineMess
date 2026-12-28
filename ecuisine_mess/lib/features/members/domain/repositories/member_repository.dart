@@ -1,10 +1,15 @@
 import 'package:ecuisine_mess/features/members/domain/entities/cuisine_option.dart';
 import 'package:ecuisine_mess/features/members/domain/entities/member.dart';
 import 'package:ecuisine_mess/features/members/domain/entities/member_delete_result.dart';
+import 'package:ecuisine_mess/features/members/domain/entities/member_import_result.dart';
 import 'package:ecuisine_mess/features/members/domain/entities/rfid_availability.dart';
 
 abstract interface class MemberRepository {
-  Future<List<Member>> getMembers({String? search, String? status});
+  Future<List<Member>> getMembers({
+    String? search,
+    String? status,
+    String? grade,
+  });
 
   Future<Member> getMember(String id);
 
@@ -17,6 +22,8 @@ abstract interface class MemberRepository {
     required String validityStart,
     required String validityEnd,
     String status = 'ACTIVE',
+    String grade = 'JUNIOR',
+    String companyName = '',
   });
 
   Future<void> updateMember({
@@ -29,6 +36,8 @@ abstract interface class MemberRepository {
     String? validityStart,
     String? validityEnd,
     String? status,
+    String? grade,
+    String? companyName,
   });
 
   Future<RfidAvailability> checkRfidAvailable({
@@ -37,6 +46,8 @@ abstract interface class MemberRepository {
   });
 
   Future<MemberDeleteResult> deleteMember(String id);
+
+  Future<MemberImportResult> importMembers(List<Map<String, dynamic>> rows);
 
   Future<List<CuisineOption>> getCuisineOptions({
     bool includeInactive = false,

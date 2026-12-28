@@ -1,6 +1,9 @@
-from fastapi import APIRouter, HTTPException, Query
+import os
+from datetime import datetime
+from fastapi import APIRouter, File, HTTPException, Query, UploadFile
 from typing import Optional, List, Dict, Any
 from core.database import query, query_one, execute
+from core.paths import static_dir
 from core.security import new_id
 from schemas.organizations import OrganizationCreate, OrganizationUpdate
 
@@ -121,6 +124,39 @@ def update_organization(org_id: str, data: OrganizationUpdate):
         )
     )
     return {"success": True, "message": "Organization updated successfully"}
+
+
+_LOGO_EXT = {".png", ".jpg", ".jpeg"}
+_LOGO_MAX_BYTES = 2 * 1024 * 1024
+
+
+@router.post("/api/v1/organizations/{org_id}/logo")
+async def upload_organization_logo(org_id: str, file: UploadFile = File(...)):
+    row = query_one("SELECT id FROM mess_organizations WHERE id = %s", (org_id,))
+    if not row:
+        raise HTTPException(status_code=404, detail="Organization not found")
+    if not file.filename:
+        raise HTTPException(status_code=400, detail="Logo file is required")
+
+    ext = os.path.splitext(file.filename)[1].lower()
+    if ext not in _LOGO_EXT:
+        raise HTTPException(status_code=400, detail="Logo must be a PNG or JPEG image")
+
+    content = await file.read()
+    if not content:
+        raise HTTPException(status_code=400, detail="Logo file is empty")
+    if len(content) > _LOGO_MAX_BYTES:
+        raise HTTPException(status_code=400, detail="Logo must be 2 MB or smaller")
+
+    filename = f"{org_id}_{int(datetime.now().timestamp())}{ext}"
+    save_dir = os.path.join(str(static_dir()), "uploads", "organizations")
+    os.makedirs(save_dir, exist_ok=True)
+    with open(os.path.join(save_dir, filename), "wb") as handle:
+        handle.write(content)
+
+    logo_url = f"/static/uploads/organizations/{filename}"
+    execute("UPDATE mess_organizations SET logo_url = %s WHERE id = %s", (logo_url, org_id))
+    return {"success": True, "logo_url": logo_url, "message": "Organization logo updated"}
 
 
 @router.delete("/api/v1/organizations/{org_id}")

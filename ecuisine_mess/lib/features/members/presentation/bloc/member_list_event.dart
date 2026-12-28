@@ -33,6 +33,15 @@ final class MemberListStatusFilterChanged extends MemberListEvent {
   List<Object?> get props => [status];
 }
 
+final class MemberListGradeFilterChanged extends MemberListEvent {
+  const MemberListGradeFilterChanged(this.grade);
+
+  final String? grade;
+
+  @override
+  List<Object?> get props => [grade];
+}
+
 final class MemberSaveRequested extends MemberListEvent {
   const MemberSaveRequested(this.params);
 
@@ -53,6 +62,15 @@ final class MemberRfidCheckRequested extends MemberListEvent {
 
   @override
   List<Object?> get props => [tag, excludeMemberId];
+}
+
+final class MemberDeleteRequested extends MemberListEvent {
+  const MemberDeleteRequested(this.id);
+
+  final String id;
+
+  @override
+  List<Object?> get props => [id];
 }
 
 final class MemberListNoticeConsumed extends MemberListEvent {

@@ -11,6 +11,8 @@ class IssuedBillModel {
     required this.memberName,
     required this.cuisine,
     required this.mealType,
+    this.grade = 'JUNIOR',
+    this.companyName = '',
     this.items = const [],
     this.totalAmount = 0,
     this.isOverride = false,
@@ -24,6 +26,8 @@ class IssuedBillModel {
   final String memberName;
   final String cuisine;
   final String mealType;
+  final String grade;
+  final String companyName;
   final List<CounterLineItem> items;
   final double totalAmount;
   final bool isOverride;
@@ -55,6 +59,8 @@ class IssuedBillModel {
       cuisine:
           (json['cuisine'] ?? json['cuisine_name'])?.toString() ?? '',
       mealType: json['meal_type']?.toString() ?? '',
+      grade: (json['member_grade'] ?? json['grade'])?.toString() ?? 'JUNIOR',
+      companyName: json['company_name']?.toString() ?? '',
       items: items,
       totalAmount:
           double.tryParse(json['total_amount']?.toString() ?? '0') ?? 0,
@@ -71,6 +77,8 @@ class IssuedBillModel {
         memberName: memberName,
         cuisine: cuisine,
         mealType: mealType,
+        grade: grade,
+        companyName: companyName,
         items: items,
         totalAmount: totalAmount,
         isOverride: isOverride,

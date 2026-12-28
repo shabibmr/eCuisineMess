@@ -12,6 +12,8 @@ class MemberModel {
     required this.validityStart,
     required this.validityEnd,
     this.status = 'ACTIVE',
+    this.grade = 'JUNIOR',
+    this.companyName = '',
     this.daysLeft = 0,
   });
 
@@ -25,6 +27,8 @@ class MemberModel {
   final String validityStart;
   final String validityEnd;
   final String status;
+  final String grade;
+  final String companyName;
   final int daysLeft;
 
   factory MemberModel.fromJson(Map<String, dynamic> json) {
@@ -39,6 +43,10 @@ class MemberModel {
       validityStart: json['validity_start']?.toString() ?? '',
       validityEnd: json['validity_end']?.toString() ?? '',
       status: json['status']?.toString() ?? 'ACTIVE',
+      grade: (json['grade']?.toString().trim().isNotEmpty ?? false)
+          ? json['grade'].toString().toUpperCase()
+          : 'JUNIOR',
+      companyName: json['company_name']?.toString() ?? '',
       daysLeft: json['days_left'] is int
           ? json['days_left'] as int
           : int.tryParse(json['days_left']?.toString() ?? '0') ?? 0,
@@ -56,6 +64,8 @@ class MemberModel {
         validityStart: validityStart,
         validityEnd: validityEnd,
         status: status,
+        grade: grade,
+        companyName: companyName,
         daysLeft: daysLeft,
       );
 }
