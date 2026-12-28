@@ -1,5 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:ecuisine_mess/core/config/constants.dart';
 import 'package:ecuisine_mess/core/di/injection.dart';
+import 'package:ecuisine_mess/shared/services/org_logo_cache.dart';
 import 'package:ecuisine_mess/shared/services/escpos_slip_builder.dart';
 import 'package:ecuisine_mess/shared/services/printer_service.dart';
 import 'package:ecuisine_mess/shared/services/printer_settings.dart';
@@ -35,6 +38,14 @@ class _FakePrinter implements PrinterService {
 
   @override
   Future<void> printRejection(RejectionSlipData data) async {}
+}
+
+class _NoLogoCache implements OrgLogoCache {
+  @override
+  Future<Uint8List?> load() async => null;
+
+  @override
+  void invalidate() {}
 }
 
 void main() {
@@ -129,6 +140,8 @@ void main() {
 
     setUp(() {
       if (sl.isRegistered<PrinterService>()) sl.unregister<PrinterService>();
+      if (sl.isRegistered<OrgLogoCache>()) sl.unregister<OrgLogoCache>();
+      sl.registerSingleton<OrgLogoCache>(_NoLogoCache());
     });
 
     Future<void> pump(WidgetTester t, {bool reprint = false}) async {
