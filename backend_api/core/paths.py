@@ -39,6 +39,7 @@ def static_dir() -> Path:
     else:
         root = Path(__file__).resolve().parent.parent / "static"
     (root / "uploads" / "members").mkdir(parents=True, exist_ok=True)
+    (root / "uploads" / "organizations").mkdir(parents=True, exist_ok=True)
     return root
 
 

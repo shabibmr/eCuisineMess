@@ -7,6 +7,8 @@ class TokenSlipData {
     required this.mealType,
     required this.date,
     required this.time,
+    this.grade = 'JUNIOR',
+    this.companyName = '',
     this.items = const [],
   });
 
@@ -16,7 +18,12 @@ class TokenSlipData {
   final String mealType;
   final String date;
   final String time;
+  final String grade;
+  final String companyName;
   final List<TokenSlipLine> items;
+
+  String get gradeLabel =>
+      grade.toUpperCase() == 'SENIOR' ? 'Senior' : 'Junior';
 
   factory TokenSlipData.fromMap(Map<String, dynamic> bill) {
     final rawItems = bill['items'] as List<dynamic>? ?? [];
@@ -27,6 +34,8 @@ class TokenSlipData {
       mealType: bill['meal_type']?.toString() ?? '',
       date: (bill['date'] ?? bill['bill_date'])?.toString() ?? '',
       time: (bill['time'] ?? bill['bill_time'])?.toString() ?? '',
+      grade: (bill['member_grade'] ?? bill['grade'])?.toString() ?? 'JUNIOR',
+      companyName: bill['company_name']?.toString() ?? '',
       items: rawItems.map(TokenSlipLine.fromDynamic).toList(),
     );
   }

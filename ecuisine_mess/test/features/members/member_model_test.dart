@@ -22,6 +22,8 @@ void main() {
     expect(member.rfidTag, 'RFID-001');
     expect(member.cuisineName, 'South Indian');
     expect(member.daysLeft, 12);
+    expect(member.grade, 'JUNIOR');
+    expect(member.gradeLabel, 'Junior');
     expect(member.isExpired, isFalse);
   });
 

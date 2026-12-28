@@ -21,7 +21,7 @@ def list_bills(
     offset: int = Query(0, ge=0)
 ):
     """List issued bills/tokens with filtering and batch-loaded line items (T-618)."""
-    sql = """SELECT b.*, m.name as member_name, c.cuisine_name 
+    sql = """SELECT b.*, m.name as member_name, m.grade as member_grade, m.company_name, c.cuisine_name 
              FROM mess_bills b 
              JOIN mess_members m ON b.member_id = m.id 
              JOIN mess_cuisines c ON b.cuisine_id = c.id 
@@ -82,7 +82,7 @@ def list_bills(
 def get_bill(bill_id: str):
     """Retrieve full bill information and line items by ID."""
     bill = query_one(
-        """SELECT b.*, m.name as member_name, c.cuisine_name 
+        """SELECT b.*, m.name as member_name, m.grade as member_grade, m.company_name, c.cuisine_name 
            FROM mess_bills b 
            JOIN mess_members m ON b.member_id = m.id 
            JOIN mess_cuisines c ON b.cuisine_id = c.id 

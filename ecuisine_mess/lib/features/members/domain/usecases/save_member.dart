@@ -19,6 +19,8 @@ class SaveMember extends UseCase<void, SaveMemberParams> {
         validityStart: params.validityStart,
         validityEnd: params.validityEnd,
         status: params.status,
+        grade: params.grade,
+        companyName: params.companyName,
       );
     } else {
       await _repository.updateMember(
@@ -31,6 +33,8 @@ class SaveMember extends UseCase<void, SaveMemberParams> {
         validityStart: params.validityStart,
         validityEnd: params.validityEnd,
         status: params.status,
+        grade: params.grade,
+        companyName: params.companyName,
       );
     }
   }
@@ -47,6 +51,8 @@ class SaveMemberParams extends Equatable {
     required this.validityStart,
     required this.validityEnd,
     this.status = 'ACTIVE',
+    this.grade = 'JUNIOR',
+    this.companyName = '',
   });
 
   final String? id;
@@ -58,6 +64,8 @@ class SaveMemberParams extends Equatable {
   final String validityStart;
   final String validityEnd;
   final String status;
+  final String grade;
+  final String companyName;
 
   @override
   List<Object?> get props => [
@@ -70,5 +78,7 @@ class SaveMemberParams extends Equatable {
         validityStart,
         validityEnd,
         status,
+        grade,
+        companyName,
       ];
 }

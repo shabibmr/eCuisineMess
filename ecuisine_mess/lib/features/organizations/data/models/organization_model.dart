@@ -1,5 +1,11 @@
 import 'package:ecuisine_mess/features/organizations/domain/entities/organization.dart';
 
+String? _blankToNull(String? value) {
+  if (value == null) return null;
+  final text = value.trim();
+  return text.isEmpty ? null : text;
+}
+
 class OrganizationModel {
   const OrganizationModel({
     required this.id,
@@ -15,6 +21,7 @@ class OrganizationModel {
     this.contactPerson,
     this.website,
     this.notes,
+    this.logoUrl,
     this.isActive = true,
   });
 
@@ -31,6 +38,7 @@ class OrganizationModel {
   final String? contactPerson;
   final String? website;
   final String? notes;
+  final String? logoUrl;
   final bool isActive;
 
   factory OrganizationModel.fromJson(Map<String, dynamic> json) {
@@ -48,6 +56,7 @@ class OrganizationModel {
       contactPerson: json['contact_person']?.toString(),
       website: json['website']?.toString(),
       notes: json['notes']?.toString(),
+      logoUrl: _blankToNull(json['logo_url']?.toString()),
       isActive: json['is_active'] == 1 || json['is_active'] == true,
     );
   }
@@ -98,6 +107,7 @@ class OrganizationModel {
         contactPerson: contactPerson,
         website: website,
         notes: notes,
+        logoUrl: logoUrl,
         isActive: isActive,
       );
 
@@ -116,6 +126,7 @@ class OrganizationModel {
         contactPerson: entity.contactPerson,
         website: entity.website,
         notes: entity.notes,
+        logoUrl: entity.logoUrl,
         isActive: entity.isActive,
       );
 }

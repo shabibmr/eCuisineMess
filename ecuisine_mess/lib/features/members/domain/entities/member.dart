@@ -12,6 +12,8 @@ class Member extends Equatable {
     required this.validityStart,
     required this.validityEnd,
     this.status = 'ACTIVE',
+    this.grade = 'JUNIOR',
+    this.companyName = '',
     this.daysLeft = 0,
   });
 
@@ -25,7 +27,12 @@ class Member extends Equatable {
   final String validityStart;
   final String validityEnd;
   final String status;
+  final String grade;
+  final String companyName;
   final int daysLeft;
+
+  String get gradeLabel =>
+      grade.toUpperCase() == 'SENIOR' ? 'Senior' : 'Junior';
 
   bool get isExpired =>
       status.toUpperCase() == 'EXPIRED' || daysLeft < 0;
@@ -44,6 +51,8 @@ class Member extends Equatable {
         validityStart,
         validityEnd,
         status,
+        grade,
+        companyName,
         daysLeft,
       ];
 }

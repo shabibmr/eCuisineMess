@@ -78,6 +78,8 @@ class _PrinterSettingsDialogState extends State<_PrinterSettingsDialog> {
           mealType: 'Test',
           date: '-',
           time: '-',
+          grade: 'SENIOR',
+          companyName: 'Sample Company',
           items: [TokenSlipLine(name: 'Sample item')],
         ),
       );

@@ -7,6 +7,7 @@ final class MemberListState extends Equatable {
     this.cuisines = const [],
     this.search = '',
     this.statusFilter,
+    this.gradeFilter,
     this.error,
     this.notice,
     this.rfidAvailability,
@@ -17,6 +18,7 @@ final class MemberListState extends Equatable {
   final List<CuisineOption> cuisines;
   final String search;
   final String? statusFilter;
+  final String? gradeFilter;
   final String? error;
   final String? notice;
   final RfidAvailability? rfidAvailability;
@@ -30,12 +32,14 @@ final class MemberListState extends Equatable {
     List<CuisineOption>? cuisines,
     String? search,
     String? statusFilter,
+    String? gradeFilter,
     String? error,
     String? notice,
     RfidAvailability? rfidAvailability,
     bool clearError = false,
     bool clearNotice = false,
     bool clearStatusFilter = false,
+    bool clearGradeFilter = false,
     bool clearRfidAvailability = false,
   }) {
     return MemberListState(
@@ -45,6 +49,8 @@ final class MemberListState extends Equatable {
       search: search ?? this.search,
       statusFilter:
           clearStatusFilter ? null : (statusFilter ?? this.statusFilter),
+      gradeFilter:
+          clearGradeFilter ? null : (gradeFilter ?? this.gradeFilter),
       error: clearError ? null : (error ?? this.error),
       notice: clearNotice ? null : (notice ?? this.notice),
       rfidAvailability: clearRfidAvailability
@@ -60,6 +66,7 @@ final class MemberListState extends Equatable {
         cuisines,
         search,
         statusFilter,
+        gradeFilter,
         error,
         notice,
         rfidAvailability,

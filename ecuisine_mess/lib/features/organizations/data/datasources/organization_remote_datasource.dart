@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 import 'package:ecuisine_mess/core/error/exceptions.dart';
+import 'package:path/path.dart' as p;
 import 'package:ecuisine_mess/core/network/api_client.dart';
 import 'package:ecuisine_mess/core/network/api_endpoints.dart';
 import 'package:ecuisine_mess/features/organizations/data/models/organization_model.dart';
@@ -19,6 +20,8 @@ abstract interface class OrganizationRemoteDataSource {
   Future<void> updateReportEmail(String id, String reportEmail);
 
   Future<void> deleteOrganization(String id);
+
+  Future<String> uploadLogo(String id, String filePath);
 }
 
 class OrganizationRemoteDataSourceImpl
@@ -97,6 +100,25 @@ class OrganizationRemoteDataSourceImpl
         ApiEndpoints.organization(id),
         data: {'report_email': reportEmail},
       );
+    } on DioException catch (e) {
+      throw _unwrap(e);
+    }
+  }
+
+  @override
+  Future<String> uploadLogo(String id, String filePath) async {
+    try {
+      final form = FormData.fromMap({
+        'file': await MultipartFile.fromFile(
+          filePath,
+          filename: p.basename(filePath),
+        ),
+      });
+      final res = await _client.dio.post<Map<String, dynamic>>(
+        '${ApiEndpoints.organization(id)}/logo',
+        data: form,
+      );
+      return res.data?['logo_url']?.toString() ?? '';
     } on DioException catch (e) {
       throw _unwrap(e);
     }

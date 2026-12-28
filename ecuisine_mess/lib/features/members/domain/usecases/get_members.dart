@@ -13,16 +13,18 @@ class GetMembers extends UseCase<List<Member>, GetMembersParams> {
     return _repository.getMembers(
       search: params.search,
       status: params.status,
+      grade: params.grade,
     );
   }
 }
 
 class GetMembersParams extends Equatable {
-  const GetMembersParams({this.search, this.status});
+  const GetMembersParams({this.search, this.status, this.grade});
 
   final String? search;
   final String? status;
+  final String? grade;
 
   @override
-  List<Object?> get props => [search, status];
+  List<Object?> get props => [search, status, grade];
 }

@@ -67,6 +67,16 @@ class OrganizationRepositoryImpl implements OrganizationRepository {
   }
 
   @override
+  @override
+  Future<String> uploadLogo(String id, String filePath) async {
+    try {
+      return await _remote.uploadLogo(id, filePath);
+    } on Object catch (e) {
+      throw mapException(e);
+    }
+  }
+
+  @override
   Future<void> deleteOrganization(String id) async {
     try {
       await _remote.deleteOrganization(id);

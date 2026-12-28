@@ -102,6 +102,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:ecuisine_mess/features/settings/presentation/cubit/server_settings_cubit.dart';
 import 'package:ecuisine_mess/services/api_service.dart';
 import 'package:ecuisine_mess/shared/services/firestore_service.dart';
+import 'package:ecuisine_mess/shared/services/org_logo_cache.dart';
 import 'package:ecuisine_mess/shared/services/printer_service.dart';
 import 'package:ecuisine_mess/shared/services/printer_settings.dart';
 import 'package:get_it/get_it.dart';
@@ -131,7 +132,10 @@ Future<void> configureDependencies({FirebaseFirestore? firestore}) async {
   );
 
   sl.registerLazySingleton(() => PrinterSettings(sl()));
-  sl.registerLazySingleton<PrinterService>(() => ConfiguredPrinterService(sl()));
+  sl.registerLazySingleton(() => OrgLogoCache(sl(), sl()));
+  sl.registerLazySingleton<PrinterService>(
+    () => ConfiguredPrinterService(sl(), sl()),
+  );
 
   // Cloud Firestore
   if (firestore != null) {
@@ -298,6 +302,7 @@ void _registerMembers() {
       getCuisineOptions: sl(),
       saveMember: sl(),
       checkRfidAvailable: sl(),
+      deleteMember: sl(),
     ),
   );
 }

@@ -1,5 +1,8 @@
+import 'dart:typed_data';
+
 import 'package:ecuisine_mess/core/di/injection.dart';
 import 'package:ecuisine_mess/shared/models/token_slip_data.dart';
+import 'package:ecuisine_mess/shared/services/org_logo_cache.dart';
 import 'package:ecuisine_mess/shared/services/printer_service.dart';
 import 'package:flutter/material.dart';
 
@@ -35,6 +38,7 @@ class TokenSlipDialog extends StatefulWidget {
 class _TokenSlipDialogState extends State<TokenSlipDialog> {
   bool _printing = false;
   String? _error;
+  Uint8List? _logo;
 
   TokenSlipData get slip => widget.slip;
   bool get isReprint => widget.isReprint;
@@ -43,6 +47,12 @@ class _TokenSlipDialogState extends State<TokenSlipDialog> {
   void initState() {
     super.initState();
     _print();
+    _loadLogo();
+  }
+
+  Future<void> _loadLogo() async {
+    final bytes = await sl<OrgLogoCache>().load();
+    if (mounted && bytes != null) setState(() => _logo = bytes);
   }
 
   Future<void> _print() async {
@@ -87,6 +97,10 @@ class _TokenSlipDialogState extends State<TokenSlipDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
+              if (_logo != null) ...[
+                Image.memory(_logo!, height: 56, fit: BoxFit.contain),
+                const SizedBox(height: 8),
+              ],
               const Text(
                 'eCuisine Mess Counter',
                 style: TextStyle(
@@ -155,6 +169,45 @@ class _TokenSlipDialogState extends State<TokenSlipDialog> {
                   ),
                   Text(
                     slip.memberName,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 13,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Company:',
+                    style: TextStyle(color: Colors.black54, fontSize: 13),
+                  ),
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Text(
+                      slip.companyName,
+                      textAlign: TextAlign.right,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  const Text(
+                    'Grade:',
+                    style: TextStyle(color: Colors.black54, fontSize: 13),
+                  ),
+                  Text(
+                    slip.gradeLabel,
                     style: const TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 13,
