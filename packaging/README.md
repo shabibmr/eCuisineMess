@@ -37,3 +37,19 @@ Parameters:
 - **First Install**: Automatically creates `ecuisine_mess` and imports `database\schema.sql` and `database\seed.sql`.
 - **Upgrades / Updates**: If `%ProgramData%\eCuisine Mess\mariadb-data\mysql` already exists, database initialization and seed import are skipped, preserving all existing user data, members, and transactions.
 - **Go-Live**: Update `MESS_SUPERVISOR_PIN` and passwords in `%ProgramData%\eCuisine Mess\config.env`.
+
+## Online installer
+
+`build-online.ps1` makes a small `ecuisine_mess_online_setup_<ver>.exe` and the payload zip it downloads:
+
+```powershell
+pwsh -File .\build-online.ps1
+```
+
+Upload `dist\online\ecuisine_mess_payload_<ver>.zip` to the URL the script prints (`-PayloadBaseUrl` changes it) before handing out the setup. Rebuild both together: the setup checks the payload's SHA-256.
+
+- **MariaDB already installed** (as a Windows service): setup offers to reuse it, asks for its admin password once, and creates the `ecuisine_mess` database with its own account. Only the API service is added.
+- **No MariaDB** (MySQL does not count): setup downloads 11.4.5 and runs it as `EcuisineMessDb` on the first free port from 3306.
+- The desktop app is not a service; it gets Start menu and desktop shortcuts.
+- Uninstall never drops a database on a reused MariaDB server.
+- Upgrades keep the data and do not apply `database\migrations`.

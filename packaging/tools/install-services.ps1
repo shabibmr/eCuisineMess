@@ -4,7 +4,15 @@
 # (service state, port owners, service/MariaDB logs, SCM events) is appended there.
 param(
     [Parameter(Mandatory = $true)][string]$AppDir,
-    [Parameter(Mandatory = $true)][string]$DataDir
+    [Parameter(Mandatory = $true)][string]$DataDir,
+    # Existing = use a MariaDB server already on this PC instead of the bundled one.
+    [ValidateSet("Bundled", "Existing")][string]$DbMode = "Bundled",
+    [string]$ExistingBinDir = "",
+    [string]$ExistingService = "",
+    [int]$ExistingPort = 3306,
+    [string]$AdminFile = "",
+    # Bundled only: take the next free port when 3306 is busy instead of failing.
+    [switch]$AutoPort
 )
 
 $ErrorActionPreference = "Stop"
@@ -524,6 +532,60 @@ FLUSH PRIVILEGES;
     }
 }
 
+# Set up the mess database on a MariaDB server that was already on this PC.
+# AdminFile (line 1 user, line 2 password) is only present on a first install and is deleted after reading.
+function Initialize-ExistingDatabase {
+    param(
+        [string]$BinDir,
+        [int]$Port,
+        [string]$AdminFile,
+        [string]$DbUser,
+        [string]$DbPass,
+        [string]$DbName
+    )
+    $client = @("mariadb.exe", "mysql.exe") | ForEach-Object { Join-Path $BinDir $_ } |
+        Where-Object { Test-Path $_ } | Select-Object -First 1
+    if (-not $client) { throw "No mariadb.exe or mysql.exe client found in $BinDir" }
+
+    try {
+        if ($AdminFile -and (Test-Path $AdminFile)) {
+            $admin = @(Get-Content -Path $AdminFile -Encoding UTF8)
+            Remove-Item -LiteralPath $AdminFile -Force
+            $adminArgs = @("--protocol=tcp", "-h", "127.0.0.1", "-P", "$Port", "-u", $admin[0])
+            # MYSQL_PWD keeps the admin password off the command line.
+            $env:MYSQL_PWD = if ($admin.Count -gt 1) { $admin[1] } else { "" }
+
+            $sqlInit = "CREATE DATABASE IF NOT EXISTS $DbName CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+            foreach ($hostName in @("127.0.0.1", "localhost")) {
+                $sqlInit += " CREATE USER IF NOT EXISTS '$DbUser'@'$hostName' IDENTIFIED BY '$DbPass';"
+                $sqlInit += " ALTER USER '$DbUser'@'$hostName' IDENTIFIED BY '$DbPass';"
+                $sqlInit += " GRANT ALL PRIVILEGES ON $DbName.* TO '$DbUser'@'$hostName';"
+            }
+            $code = Invoke-Native { & $client @adminArgs -e $sqlInit } -Label "create database and user"
+            if ($code -ne 0) { throw "Could not create the database. Check the MariaDB admin user name and password." }
+        }
+
+        $env:MYSQL_PWD = $DbPass
+        $userArgs = @("--protocol=tcp", "-h", "127.0.0.1", "-P", "$Port", "-u", $DbUser)
+        $query = "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$DbName'"
+        $count = & $client @userArgs -N -B -e $query
+        if ($LASTEXITCODE -ne 0) { throw "Cannot connect to MariaDB on port $Port as $DbUser" }
+        if ([int]"$count" -gt 0) {
+            Write-Log "Database $DbName already has $count tables. Skipping schema import."
+            return
+        }
+        foreach ($name in @("schema.sql", "seed.sql")) {
+            $file = Join-Path $DataDir "sql\$name"
+            if (-not (Test-Path $file)) { throw "Missing $file" }
+            $code = Invoke-Native { cmd /c "`"$client`" --protocol=tcp -h 127.0.0.1 -P $Port -u $DbUser $DbName < `"$file`"" } -Label "import $name"
+            if ($code -ne 0) { throw "Import of $name failed (exit $code)" }
+        }
+    }
+    finally {
+        Remove-Item Env:\MYSQL_PWD -ErrorAction SilentlyContinue
+    }
+}
+
 try {
     Write-Log "=== Install services started ==="
     Write-Environment
@@ -537,6 +599,19 @@ try {
     $dbName = "ecuisine_mess"
 
     $configPath = Join-Path $DataDir "config.env"
+    $useExisting = $DbMode -eq "Existing"
+    if ($useExisting) {
+        $dbPort = $ExistingPort
+        # A separate account, so an account already on that server is never overwritten.
+        $dbUser = "ecuisine_mess_api"
+        $dbPass = [guid]::NewGuid().ToString("N")
+    }
+    elseif ($AutoPort -and -not (Test-Path $configPath)) {
+        $free = 3306..3315 | Where-Object { -not (Get-NetTCPConnection -LocalPort $_ -State Listen -ErrorAction SilentlyContinue) } |
+            Select-Object -First 1
+        if (-not $free) { throw "No free port between 3306 and 3315 for MariaDB" }
+        $dbPort = $free
+    }
     if (-not (Test-Path $configPath)) {
         @"
 MESS_DB_HOST=127.0.0.1
@@ -550,6 +625,16 @@ MESS_SUPERVISOR_PIN=1234
     }
     else {
         Write-Log "Keeping existing config.env at $configPath"
+        foreach ($line in Get-Content -Path $configPath) {
+            if ($line -match '^\s*MESS_DB_(PORT|USER|PASSWORD|NAME)\s*=\s*(.*?)\s*$') {
+                switch ($Matches[1]) {
+                    "PORT" { $dbPort = [int]$Matches[2] }
+                    "USER" { $dbUser = $Matches[2] }
+                    "PASSWORD" { $dbPass = $Matches[2] }
+                    "NAME" { $dbName = $Matches[2] }
+                }
+            }
+        }
     }
 
     $mariaBin = Join-Path $AppDir "mariadb\bin"
@@ -561,11 +646,13 @@ MESS_SUPERVISOR_PIN=1234
 
     Write-Log "---- Required files ----"
     Write-FileInfo "API executable" $apiExe
-    Write-FileInfo "MariaDB server" (Join-Path $mariaBin "mariadbd.exe")
-    Write-FileInfo "DB service wrapper" $dbWrapper
+    if (-not $useExisting) {
+        Write-FileInfo "MariaDB server" (Join-Path $mariaBin "mariadbd.exe")
+        Write-FileInfo "DB service wrapper" $dbWrapper
+    }
     Write-FileInfo "API service wrapper" $apiWrapper
     if (-not (Test-Path $apiExe)) { throw "Missing $apiExe. Build the frozen API first." }
-    if (-not (Test-Path (Join-Path $mariaBin "mariadbd.exe"))) { throw "Missing MariaDB binaries in $mariaBin." }
+    if (-not $useExisting -and -not (Test-Path (Join-Path $mariaBin "mariadbd.exe"))) { throw "Missing MariaDB binaries in $mariaBin." }
 
     foreach ($svcName in @($script:DbServiceName, $script:ApiServiceName)) {
         $existingState = Get-ServiceState -Name $svcName
@@ -574,29 +661,37 @@ MESS_SUPERVISOR_PIN=1234
         }
     }
 
-    Initialize-Database -BinDir $mariaBin -BaseDir $mariaBase -DataPath $dataPath -Port $dbPort -DbUser $dbUser -DbPass $dbPass -DbName $dbName
-    Test-PortFree -Port $dbPort
+    if ($useExisting) {
+        Initialize-ExistingDatabase -BinDir $ExistingBinDir -Port $dbPort -AdminFile $AdminFile -DbUser $dbUser -DbPass $dbPass -DbName $dbName
+    }
+    else {
+        Initialize-Database -BinDir $mariaBin -BaseDir $mariaBase -DataPath $dataPath -Port $dbPort -DbUser $dbUser -DbPass $dbPass -DbName $dbName
+        Test-PortFree -Port $dbPort
+    }
 
     $dbXml = Join-Path $mariaBase "EcuisineMessDb.xml"
     $apiXml = Join-Path $AppDir "server\EcuisineMessApi.xml"
+    if (-not $useExisting) {
     Write-ServiceXml -Path $dbXml -Id "EcuisineMessDb" -DisplayName "eCuisine Mess Database" `
         -Description "MariaDB for eCuisine Mess on port $dbPort. Starts at boot and restarts on failure." `
         -Executable (Join-Path $mariaBin "mariadbd.exe") `
         -Arguments "--datadir=`"$dataPath`" --basedir=`"$mariaBase`" --port=$dbPort --bind-address=127.0.0.1 --console" `
         -WorkDir "" -Depend ""
+    }
+    $apiDepend = if ($useExisting) { $ExistingService } else { "EcuisineMessDb" }
     Write-ServiceXml -Path $apiXml -Id "EcuisineMessApi" -DisplayName "eCuisine Mess API" `
         -Description "FastAPI backend for eCuisine Mess. Starts after MariaDB and restarts on failure." `
         -Executable $apiExe `
         -Arguments "" `
         -WorkDir (Join-Path $AppDir "server") `
-        -Depend "EcuisineMessDb"
+        -Depend $apiDepend
 
     Write-Log "Registering services"
-    Install-WinSw -WrapperExe $dbWrapper -Id $script:DbServiceName
+    if (-not $useExisting) { Install-WinSw -WrapperExe $dbWrapper -Id $script:DbServiceName }
     Install-WinSw -WrapperExe $apiWrapper -Id $script:ApiServiceName
-    Set-RestartOnFailure -Name $script:DbServiceName
+    if (-not $useExisting) { Set-RestartOnFailure -Name $script:DbServiceName }
     Set-RestartOnFailure -Name $script:ApiServiceName
-    Grant-ServiceStart -Name $script:DbServiceName
+    if (-not $useExisting) { Grant-ServiceStart -Name $script:DbServiceName }
     Grant-ServiceStart -Name $script:ApiServiceName
 
     $rule = "eCuisine Mess API 8000"
@@ -610,8 +705,10 @@ MESS_SUPERVISOR_PIN=1234
     }
 
     Write-Log "Starting services"
-    Start-WinSwService -WrapperExe $dbWrapper -Id $script:DbServiceName
-    Wait-DbPing -AdminExe (Join-Path $mariaBin "mariadb-admin.exe") -Port $dbPort -User $dbUser -Password $dbPass
+    if (-not $useExisting) {
+        Start-WinSwService -WrapperExe $dbWrapper -Id $script:DbServiceName
+        Wait-DbPing -AdminExe (Join-Path $mariaBin "mariadb-admin.exe") -Port $dbPort -User $dbUser -Password $dbPass
+    }
     Start-WinSwService -WrapperExe $apiWrapper -Id $script:ApiServiceName
 
     $healthUrl = "http://127.0.0.1:8000/api/v1/health"

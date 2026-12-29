@@ -161,32 +161,43 @@ try {
             exit 0
         }
         "start" {
-            $code = Invoke-Sc -Verb "start" -Name $DbService
-            if (-not (Test-ScOk $code)) {
-                Write-StartFailureHints -Name $DbService
-                exit $code
-            }
-            if (-not (Wait-ServiceState -Name $DbService -Wanted "RUNNING" -Seconds 30)) {
-                Write-StartFailureHints -Name $DbService
-                exit 1
+            # Not installed when setup reused a MariaDB server that was already on this PC.
+            $ownDb = $null -ne (Get-ServiceState -Name $DbService)
+            if ($ownDb) {
+                $code = Invoke-Sc -Verb "start" -Name $DbService
+                if (-not (Test-ScOk $code)) {
+                    Write-StartFailureHints -Name $DbService
+                    exit $code
+                }
+                if (-not (Wait-ServiceState -Name $DbService -Wanted "RUNNING" -Seconds 30)) {
+                    Write-StartFailureHints -Name $DbService
+                    exit 1
+                }
             }
 
             $admin = Join-Path $PSScriptRoot "..\mariadb\bin\mariadb-admin.exe"
-            if (Test-Path $admin) {
+            if ($ownDb -and (Test-Path $admin)) {
+                $port = 3306
+                $config = Join-Path $env:ProgramData "eCuisine Mess\config.env"
+                if (Test-Path $config) {
+                    foreach ($line in Get-Content -Path $config) {
+                        if ($line -match '^\s*MESS_DB_PORT\s*=\s*(\d+)') { $port = [int]$Matches[1] }
+                    }
+                }
                 $pinged = $false
                 for ($i = 0; $i -lt 20; $i++) {
-                    & $admin --protocol=tcp -u root -P 3306 ping 2>&1 | Out-Null
+                    & $admin --protocol=tcp -u root -P $port ping 2>&1 | Out-Null
                     if ($LASTEXITCODE -eq 0) { $pinged = $true; break }
                     Start-Sleep -Seconds 1
                 }
                 if ($pinged) {
-                    Write-Log "MariaDB answered on port 3306"
+                    Write-Log "MariaDB answered on port $port"
                 }
                 else {
-                    Write-Log "MariaDB did not answer on port 3306 after 20s; starting the API anyway" -Level WARN
+                    Write-Log "MariaDB did not answer on port $port after 20s; starting the API anyway" -Level WARN
                 }
             }
-            else {
+            elseif ($ownDb) {
                 Write-Log "mariadb-admin.exe not found at $admin; skipping the database ping" -Level WARN
             }
 
@@ -205,8 +216,10 @@ try {
         "stop" {
             $code = Invoke-Sc -Verb "stop" -Name $ApiService
             if (-not (Test-ScOk $code)) { exit $code }
-            $code = Invoke-Sc -Verb "stop" -Name $DbService
-            if (-not (Test-ScOk $code)) { exit $code }
+            if ($null -ne (Get-ServiceState -Name $DbService)) {
+                $code = Invoke-Sc -Verb "stop" -Name $DbService
+                if (-not (Test-ScOk $code)) { exit $code }
+            }
             Write-Log "Both services are stopped"
             exit 0
         }
