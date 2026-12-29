@@ -22,6 +22,10 @@ abstract interface class OrganizationRemoteDataSource {
   Future<void> deleteOrganization(String id);
 
   Future<String> uploadLogo(String id, String filePath);
+
+  Future<Map<String, dynamic>> seedSampleData();
+
+  Future<Map<String, dynamic>> resetSampleData();
 }
 
 class OrganizationRemoteDataSourceImpl
@@ -119,6 +123,23 @@ class OrganizationRemoteDataSourceImpl
         data: form,
       );
       return res.data?['logo_url']?.toString() ?? '';
+    } on DioException catch (e) {
+      throw _unwrap(e);
+    }
+  }
+
+  @override
+  Future<Map<String, dynamic>> seedSampleData() => _sampleData('seed');
+
+  @override
+  Future<Map<String, dynamic>> resetSampleData() => _sampleData('reset');
+
+  Future<Map<String, dynamic>> _sampleData(String action) async {
+    try {
+      final res = await _client.dio.post<Map<String, dynamic>>(
+        '/api/v1/sample-data/$action',
+      );
+      return res.data ?? {};
     } on DioException catch (e) {
       throw _unwrap(e);
     }

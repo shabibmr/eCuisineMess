@@ -77,6 +77,38 @@ class OrganizationRepositoryImpl implements OrganizationRepository {
   }
 
   @override
+  Future<String> seedSampleData() async {
+    try {
+      final result = await _remote.seedSampleData();
+      return 'Added ${_counts(result['added'])}.';
+    } on Object catch (e) {
+      throw mapException(e);
+    }
+  }
+
+  @override
+  Future<String> resetSampleData() async {
+    try {
+      final result = await _remote.resetSampleData();
+      final kept = _counts(result['kept']);
+      return 'Removed ${_counts(result['removed'])}.'
+          '${kept == 'nothing' ? '' : ' Kept because changed or in use: $kept.'}';
+    } on Object catch (e) {
+      throw mapException(e);
+    }
+  }
+
+  /// `{"members": 2, "bills": 0}` -> `2 members`.
+  String _counts(Object? counts) {
+    final parts = [
+      if (counts is Map)
+        for (final e in counts.entries)
+          if (e.value != 0) '${e.value} ${e.key == 'bills' ? 'tokens' : e.key}',
+    ];
+    return parts.isEmpty ? 'nothing' : parts.join(', ');
+  }
+
+  @override
   Future<void> deleteOrganization(String id) async {
     try {
       await _remote.deleteOrganization(id);

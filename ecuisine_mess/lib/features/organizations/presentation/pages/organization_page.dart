@@ -55,6 +55,7 @@ class _OrganizationViewState extends State<_OrganizationView> {
   late final TextEditingController _notesCtrl;
   bool _isActive = true;
   bool _uploadingLogo = false;
+  bool _sampleBusy = false;
   String? _boundId;
 
   @override
@@ -157,6 +158,49 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
     } finally {
       if (mounted) setState(() => _uploadingLogo = false);
     }
+  }
+
+  Future<void> _runSampleData({required bool reset}) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(reset ? 'Remove sample data?' : 'Add sample data?'),
+        content: Text(
+          reset
+              ? 'Removes the sample members, items, cuisines, menus and tokens. '
+                  'Records you added, changed or are using are kept.'
+              : 'Adds made-up members, items, cuisines, menus and two tokens '
+                  'dated today. They appear in reports until you press Reset.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(reset ? 'Reset' : 'Add Sample Data'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    setState(() => _sampleBusy = true);
+    String message;
+    try {
+      final repository = sl<OrganizationRepository>();
+      message = reset
+          ? await repository.resetSampleData()
+          : await repository.seedSampleData();
+    } on Failure catch (e) {
+      message = e.message;
+    } catch (e) {
+      message = e.toString();
+    }
+    if (!mounted) return;
+    setState(() => _sampleBusy = false);
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   void _save() {
@@ -274,7 +318,10 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                     child: ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 760),
                       child: SingleChildScrollView(
-                        child: Card(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                        Card(
                           child: Padding(
                             padding: const EdgeInsets.all(20),
                             child: Column(
@@ -473,12 +520,56 @@ if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
                             ),
                           ),
                         ),
+                        _SampleDataCard(
+                          busy: _sampleBusy,
+                          onSeed: () => _runSampleData(reset: false),
+                          onReset: () => _runSampleData(reset: true),
+                        ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
                 ),
         );
       },
+    );
+  }
+}
+
+class _SampleDataCard extends StatelessWidget {
+  const _SampleDataCard({
+    required this.busy,
+    required this.onSeed,
+    required this.onReset,
+  });
+
+  final bool busy;
+  final VoidCallback onSeed;
+  final VoidCallback onReset;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: ListTile(
+        title: const Text('Sample data'),
+        subtitle: const Text('Demo records for trying out the app'),
+        trailing: Wrap(
+          spacing: 8,
+          children: [
+            OutlinedButton.icon(
+              onPressed: busy ? null : onSeed,
+              icon: const Icon(Icons.playlist_add),
+              label: const Text('Add Sample Data'),
+            ),
+            OutlinedButton.icon(
+              onPressed: busy ? null : onReset,
+              icon: const Icon(Icons.delete_sweep_outlined),
+              label: const Text('Reset'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

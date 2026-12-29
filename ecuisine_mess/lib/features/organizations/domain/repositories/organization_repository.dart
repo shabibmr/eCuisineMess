@@ -18,4 +18,10 @@ abstract interface class OrganizationRepository {
   Future<void> deleteOrganization(String id);
 
   Future<String> uploadLogo(String id, String filePath);
+
+  /// Adds the demo records. Returns a summary to show the user.
+  Future<String> seedSampleData();
+
+  /// Removes demo records that are unchanged and unused. Returns a summary.
+  Future<String> resetSampleData();
 }

@@ -1,13 +1,24 @@
 import os
 from datetime import datetime
-from fastapi import APIRouter, File, HTTPException, Query, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from typing import Optional, List, Dict, Any
 from core.database import query, query_one, execute
 from core.paths import static_dir
-from core.security import new_id
+from core.security import new_id, require_role
 from schemas.organizations import OrganizationCreate, OrganizationUpdate
+from services import sample_data_service
 
 router = APIRouter(tags=["Organizations"])
+
+
+@router.post("/api/v1/sample-data/seed")
+def seed_sample_data(_: Dict[str, Any] = Depends(require_role("admin"))):
+    return {"added": sample_data_service.seed()}
+
+
+@router.post("/api/v1/sample-data/reset")
+def reset_sample_data(_: Dict[str, Any] = Depends(require_role("admin"))):
+    return sample_data_service.reset()
 
 
 @router.get("/api/v1/organizations")
