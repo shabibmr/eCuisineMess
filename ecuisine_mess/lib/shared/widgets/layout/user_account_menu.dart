@@ -7,6 +7,7 @@ enum UserAccountMenuAction {
   updates,
   printer,
   email,
+  mailServer,
   server,
   logout,
 }
@@ -17,10 +18,14 @@ class UserAccountMenu extends StatelessWidget {
     super.key,
     required this.displayName,
     required this.onSelected,
+    this.isAdmin = false,
   });
 
   final String displayName;
   final ValueChanged<UserAccountMenuAction> onSelected;
+
+  /// Shows the entries only an admin may use.
+  final bool isAdmin;
 
   @override
   Widget build(BuildContext context) {
@@ -83,6 +88,14 @@ class UserAccountMenu extends StatelessWidget {
             label: 'Email Settings',
           ),
         ),
+        if (isAdmin)
+          const PopupMenuItem(
+            value: UserAccountMenuAction.mailServer,
+            child: _MenuRow(
+              icon: Icons.outgoing_mail,
+              label: 'Mail Server Settings',
+            ),
+          ),
         const PopupMenuItem(
           value: UserAccountMenuAction.server,
           child: _MenuRow(

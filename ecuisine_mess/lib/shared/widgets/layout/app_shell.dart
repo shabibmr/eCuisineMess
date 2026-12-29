@@ -6,7 +6,9 @@ import 'package:ecuisine_mess/core/router/nav_destinations.dart';
 import 'package:ecuisine_mess/core/services/app_update_service.dart';
 import 'package:ecuisine_mess/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:ecuisine_mess/features/settings/presentation/widgets/printer_settings_dialog.dart';
+import 'package:ecuisine_mess/features/email/presentation/cubit/smtp_settings_cubit.dart';
 import 'package:ecuisine_mess/features/email/presentation/widgets/report_email_settings_dialog.dart';
+import 'package:ecuisine_mess/features/email/presentation/widgets/smtp_settings_dialog.dart';
 import 'package:ecuisine_mess/features/settings/presentation/widgets/server_settings_dialog.dart';
 import 'package:ecuisine_mess/features/update/presentation/update_dialog.dart';
 import 'package:ecuisine_mess/shared/widgets/fun/bouncing_ball_overlay.dart';
@@ -132,6 +134,7 @@ class _AppShellState extends State<AppShell> {
                     : 'User';
                 return UserAccountMenu(
                   displayName: name,
+                  isAdmin: state is Authenticated && state.user.isAdmin,
                   onSelected: (action) => _onAccountAction(context, action),
                 );
               },
@@ -195,6 +198,15 @@ class _AppShellState extends State<AppShell> {
     });
   }
 
+  Future<void> _openMailServerSettings(BuildContext context) async {
+    // The dialog fills its fields once, so fetch the saved settings first.
+    final cubit = context.read<SmtpSettingsCubit>();
+    await cubit.loadSettings();
+    if (!context.mounted) return;
+    cubit.resetMessages();
+    await showSmtpSettingsDialog(context);
+  }
+
   void _onAccountAction(BuildContext context, UserAccountMenuAction action) {
     switch (action) {
       case UserAccountMenuAction.organizations:
@@ -209,6 +221,8 @@ class _AppShellState extends State<AppShell> {
         showPrinterSettingsDialog(context);
       case UserAccountMenuAction.email:
         showReportEmailSettingsDialog(context);
+      case UserAccountMenuAction.mailServer:
+        unawaited(_openMailServerSettings(context));
       case UserAccountMenuAction.server:
         showServerSettingsDialog(context);
       case UserAccountMenuAction.logout:

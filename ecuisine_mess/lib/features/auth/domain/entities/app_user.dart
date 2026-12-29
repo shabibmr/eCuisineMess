@@ -6,6 +6,7 @@ class AppUser extends Equatable {
     required this.username,
     required this.displayName,
     this.isActive = true,
+    this.role = 'counter',
   });
 
   final String id;
@@ -13,6 +14,11 @@ class AppUser extends Equatable {
   final String displayName;
   final bool isActive;
 
+  /// `admin`, `supervisor` or `counter`, as sent by the server.
+  final String role;
+
+  bool get isAdmin => role == 'admin';
+
   @override
-  List<Object?> get props => [id, username, displayName, isActive];
+  List<Object?> get props => [id, username, displayName, isActive, role];
 }

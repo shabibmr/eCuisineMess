@@ -1,5 +1,6 @@
 import 'package:ecuisine_mess/core/config/constants.dart';
 import 'package:ecuisine_mess/features/email/domain/entities/smtp_settings.dart';
+import 'package:ecuisine_mess/features/email/domain/services/smtp_preset.dart';
 import 'package:ecuisine_mess/features/email/presentation/cubit/smtp_settings_cubit.dart';
 import 'package:ecuisine_mess/shared/widgets/buttons/app_save_button.dart';
 import 'package:ecuisine_mess/shared/widgets/inputs/app_password_field.dart';
@@ -38,6 +39,7 @@ class _SmtpSettingsDialogState extends State<SmtpSettingsDialog> {
 
   bool _useTls = true;
   bool _useSsl = false;
+  String? _filledLogin;
 
   @override
   void initState() {
@@ -73,6 +75,42 @@ class _SmtpSettingsDialogState extends State<SmtpSettingsDialog> {
     _supervisorEmailsController.dispose();
     _testRecipientController.dispose();
     super.dispose();
+  }
+
+  void _fillFields(SmtpSettings settings) {
+    _hostController.text = settings.host;
+    _portController.text = settings.port.toString();
+    _usernameController.text = settings.username;
+    _passwordController.text = settings.password;
+    _fromEmailController.text = settings.fromEmail;
+    _fromNameController.text = settings.fromName;
+    _supervisorEmailsController.text = settings.supervisorEmails.join(', ');
+    setState(() {
+      _useTls = settings.useTls;
+      _useSsl = settings.useSsl;
+    });
+  }
+
+  /// Fills the server fields for a known provider. A server typed by hand
+  /// is left alone.
+  void _onSenderChanged(String email) {
+    final host = smtpHostForEmail(email);
+    if (host == null) return;
+    final current = _hostController.text.trim();
+    if (current.isNotEmpty && !isPresetSmtpHost(current)) return;
+
+    _hostController.text = host;
+    _portController.text = smtpPresetPort.toString();
+    // The login follows the address unless a different one was entered.
+    final login = _usernameController.text.trim();
+    if (login.isEmpty || login == _filledLogin) {
+      _filledLogin = email.trim();
+      _usernameController.text = _filledLogin!;
+    }
+    setState(() {
+      _useTls = true;
+      _useSsl = false;
+    });
   }
 
   void _save() {
@@ -118,8 +156,12 @@ class _SmtpSettingsDialogState extends State<SmtpSettingsDialog> {
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<SmtpSettingsCubit, SmtpSettingsState>(
+      // Only on a status change, so a connection test keeps unsaved edits.
+      listenWhen: (previous, current) => previous.status != current.status,
       listener: (context, state) {
-        if (state.status == SmtpSettingsStatus.saved) {
+        if (state.status == SmtpSettingsStatus.loaded) {
+          _fillFields(state.settings);
+        } else if (state.status == SmtpSettingsStatus.saved) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(state.message ?? 'Settings saved.'),
@@ -230,6 +272,7 @@ class _SmtpSettingsDialogState extends State<SmtpSettingsDialog> {
                         Expanded(
                           child: TextFormField(
                             controller: _fromEmailController,
+                            onChanged: _onSenderChanged,
                             decoration: const InputDecoration(
                               labelText: 'Sender Email (From)',
                               hintText: 'e.g. reports@ecuisine.ae',

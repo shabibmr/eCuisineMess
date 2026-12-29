@@ -43,4 +43,38 @@ void main() {
 
     expect(selected, UserAccountMenuAction.email);
   });
+
+  for (final isAdmin in [true, false]) {
+    testWidgets('mail server settings shown only to admin: $isAdmin',
+        (tester) async {
+      UserAccountMenuAction? selected;
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            appBar: AppBar(
+              actions: [
+                UserAccountMenu(
+                  displayName: 'Someone',
+                  isAdmin: isAdmin,
+                  onSelected: (action) => selected = action,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Someone'));
+      await tester.pumpAndSettle();
+
+      final item = find.text('Mail Server Settings');
+      expect(item, isAdmin ? findsOneWidget : findsNothing);
+      if (isAdmin) {
+        await tester.tap(item);
+        await tester.pumpAndSettle();
+        expect(selected, UserAccountMenuAction.mailServer);
+      }
+    });
+  }
 }
