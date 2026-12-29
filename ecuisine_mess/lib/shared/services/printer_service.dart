@@ -77,9 +77,9 @@ class EscPosPrinterService implements PrinterService {
   @override
   Future<void> printSlip(TokenSlipData data, {bool duplicate = false}) async {
     final printer = await resolvePrinter(_settings.printerName);
-    final logo = await _logos?.load();
-    final bytes = EscPosSlipBuilder(widthMm: _settings.widthMm)
-        .build(data, duplicate: duplicate, logoBytes: logo);
+    final builder = EscPosSlipBuilder(widthMm: _settings.widthMm);
+    final logo = await _logos?.loadRaster(builder.logoWidthDots);
+    final bytes = builder.build(data, duplicate: duplicate, logoRaster: logo);
     writeRawToPrinter(printer.name, bytes, 'Token ${data.tokenNumber}');
   }
 

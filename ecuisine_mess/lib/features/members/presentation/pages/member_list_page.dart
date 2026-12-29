@@ -11,7 +11,6 @@ import 'package:ecuisine_mess/features/members/domain/repositories/member_reposi
 import 'package:ecuisine_mess/features/members/domain/usecases/check_rfid_available.dart';
 import 'package:ecuisine_mess/features/members/domain/usecases/save_member.dart';
 import 'package:ecuisine_mess/features/members/presentation/bloc/member_list_bloc.dart';
-import 'package:ecuisine_mess/shared/services/file_export_service.dart';
 import 'package:ecuisine_mess/shared/widgets/badges/app_status_badge.dart';
 import 'package:ecuisine_mess/shared/widgets/dialogs/app_confirm_dialog.dart';
 import 'package:ecuisine_mess/shared/widgets/buttons/app_create_button.dart';
@@ -92,21 +91,50 @@ class _MemberListView extends StatelessWidget {
   }
 
   Future<void> _downloadTemplate(BuildContext context) async {
+    final destination = await _pickTemplateDestination();
+    if (destination == null || !context.mounted) return;
     try {
-      final path = await sl<FileExportService>().save(
-        'members_import_template.xlsx',
+      await File(destination).writeAsBytes(
         buildMemberImportTemplate(),
+        flush: true,
       );
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Template saved to $path')),
+        SnackBar(content: Text('Template saved to $destination')),
       );
-    } on Failure catch (e) {
+    } on FileSystemException catch (e) {
       if (!context.mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(e.message)),
+        SnackBar(content: Text('Could not save file: ${e.message}')),
       );
     }
+  }
+
+  /// Explorer save window opened in the user's Downloads folder.
+  Future<String?> _pickTemplateDestination() async {
+    final result = await Process.run('powershell', [
+      '-NoProfile',
+      '-STA',
+      '-Command',
+      r'''
+Add-Type -AssemblyName System.Windows.Forms
+$downloads = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path
+$dialog = New-Object System.Windows.Forms.SaveFileDialog
+$dialog.Title = "Save member import template"
+$dialog.Filter = "Excel workbook (*.xlsx)|*.xlsx"
+$dialog.FileName = "members_import_template.xlsx"
+$dialog.OverwritePrompt = $true
+$dialog.AddExtension = $true
+$dialog.DefaultExt = "xlsx"
+if ($downloads) { $dialog.InitialDirectory = $downloads }
+if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
+  Write-Output $dialog.FileName
+}
+''',
+    ]);
+    final path = (result.stdout as String).trim();
+    if (path.isEmpty) return null;
+    return path;
   }
 
   Future<String?> _pickExcel() async {

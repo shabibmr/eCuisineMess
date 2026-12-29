@@ -1,5 +1,5 @@
 from pydantic import BaseModel, Field
-from typing import Optional
+from typing import List, Optional
 
 class ItemCategoryCreate(BaseModel):
     category_name: str = Field(..., min_length=1, max_length=100)
@@ -22,3 +22,13 @@ class ItemUpdate(BaseModel):
     category_id: Optional[str] = None
     uom_id: Optional[str] = None
     is_active: Optional[int] = None
+
+class ItemImportRow(BaseModel):
+    row: int = 2
+    name: str = ""
+    category: str = ""
+    unit: Optional[str] = None
+    status: Optional[str] = None
+
+class ItemImportRequest(BaseModel):
+    rows: List[ItemImportRow] = Field(default_factory=list)

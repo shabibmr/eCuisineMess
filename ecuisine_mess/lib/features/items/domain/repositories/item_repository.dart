@@ -1,5 +1,6 @@
 import 'package:ecuisine_mess/features/items/domain/entities/item.dart';
 import 'package:ecuisine_mess/features/items/domain/entities/item_delete_result.dart';
+import 'package:ecuisine_mess/features/items/domain/entities/item_import_result.dart';
 import 'package:ecuisine_mess/features/items/domain/entities/uom.dart';
 
 abstract interface class ItemRepository {
@@ -26,4 +27,6 @@ abstract interface class ItemRepository {
   });
 
   Future<ItemDeleteResult> deleteItem(String id);
+
+  Future<ItemImportResult> importItems(List<Map<String, dynamic>> rows);
 }

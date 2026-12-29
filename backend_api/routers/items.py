@@ -1,8 +1,9 @@
 from fastapi import APIRouter, HTTPException
-from typing import Optional, List, Any
+from typing import Optional, List, Dict, Any, Tuple
 from core.database import query, query_one, execute
+from core.errors import MessException
 from core.security import new_id
-from schemas.items import ItemCreate, ItemUpdate
+from schemas.items import ItemCreate, ItemImportRequest, ItemUpdate
 
 router = APIRouter(tags=["Items"])
 
@@ -44,6 +45,129 @@ def list_items(
 
     sql += " ORDER BY i.item_name ASC"
     return query(sql, tuple(params))
+
+
+_ACTIVE = {"active", "yes", "y", "true", "1"}
+_INACTIVE = {"inactive", "no", "n", "false", "0"}
+
+
+def _lookup(rows: List[Dict[str, Any]], name_key: str) -> Tuple[Dict[str, str], set]:
+    """Case-insensitive name to id for active rows, plus inactive names."""
+    active: Dict[str, str] = {}
+    inactive: set[str] = set()
+    for row in rows:
+        key = (row.get(name_key) or "").strip().casefold()
+        if not key:
+            continue
+        if row.get("is_active"):
+            active[key] = row["id"]
+        else:
+            inactive.add(key)
+    return active, inactive
+
+
+def _active_flag(value: Optional[str]) -> int:
+    text = (value or "").strip().casefold()
+    if not text or text in _ACTIVE:
+        return 1
+    if text in _INACTIVE:
+        return 0
+    raise MessException("VALIDATION_ERROR", "Status must be ACTIVE or INACTIVE.", 400)
+
+
+def _resolve_named(label: str, raw: str, active: Dict[str, str], inactive: set[str]) -> str:
+    key = raw.strip().casefold()
+    found = active.get(key)
+    if found:
+        return found
+    if key in inactive:
+        raise MessException("VALIDATION_ERROR", f"{label} '{raw.strip()}' is inactive.", 400)
+    raise MessException("VALIDATION_ERROR", f"{label} '{raw.strip()}' was not found.", 400)
+
+
+def _import_one(row, categories: Dict[str, str], inactive_categories: set[str], uoms: Dict[str, str], inactive_uoms: set[str]) -> str:
+    """Create or update one item. An existing name is updated. Returns created or updated."""
+    name = (row.name or "").strip()
+    category = (row.category or "").strip()
+    if not name:
+        raise MessException("VALIDATION_ERROR", "Name is required.", 400)
+    if len(name) > 150:
+        raise MessException("VALIDATION_ERROR", "Name is longer than 150 characters.", 400)
+    if not category:
+        raise MessException("VALIDATION_ERROR", "Category is required.", 400)
+
+    category_id = _resolve_named("Category", category, categories, inactive_categories)
+    unit = (row.unit or "").strip() or "Nos"
+    uom_id = _resolve_named("Unit", unit, uoms, inactive_uoms)
+    is_active = _active_flag(row.status)
+
+    existing = query_one(
+        """SELECT id FROM mess_items
+           WHERE item_name = %s
+           ORDER BY created_at ASC, id ASC
+           LIMIT 1""",
+        (name,),
+    )
+    if existing:
+        execute(
+            """UPDATE mess_items
+               SET item_name = %s, category_id = %s, uom_id = %s, is_active = %s
+               WHERE id = %s""",
+            (name, category_id, uom_id, is_active, existing["id"]),
+        )
+        return "updated"
+    execute(
+        """INSERT INTO mess_items (id, item_name, category_id, uom_id, is_active)
+           VALUES (%s, %s, %s, %s, %s)""",
+        (new_id(), name, category_id, uom_id, is_active),
+    )
+    return "created"
+
+
+@router.post("/api/v1/items/import")
+def import_items(data: ItemImportRequest):
+    """Create or update items from a spreadsheet. An existing item name is updated."""
+    if not data.rows:
+        raise HTTPException(status_code=400, detail="The file has no item rows.")
+    if len(data.rows) > 2000:
+        raise HTTPException(status_code=400, detail="Import at most 2000 items at a time.")
+
+    categories, inactive_categories = _lookup(
+        query("SELECT id, category_name, is_active FROM mess_item_categories"),
+        "category_name",
+    )
+    uoms, inactive_uoms = _lookup(
+        query("SELECT id, uom_name, is_active FROM mess_uoms"),
+        "uom_name",
+    )
+
+    created = 0
+    updated = 0
+    errors: List[Dict[str, Any]] = []
+    seen_names = set()
+    for row in data.rows:
+        name_key = (row.name or "").strip().casefold()
+        if name_key and name_key in seen_names:
+            errors.append({"row": row.row, "message": f"Item '{row.name.strip()}' is repeated in the file."})
+            continue
+        if name_key:
+            seen_names.add(name_key)
+        try:
+            action = _import_one(row, categories, inactive_categories, uoms, inactive_uoms)
+        except MessException as exc:
+            errors.append({"row": row.row, "message": exc.message})
+            continue
+        if action == "updated":
+            updated += 1
+        else:
+            created += 1
+
+    return {
+        "created": created,
+        "updated": updated,
+        "errors": errors,
+        "message": f"Imported {created} new and updated {updated}. {len(errors)} row(s) skipped.",
+    }
 
 
 @router.get("/api/v1/items/{item_id}")

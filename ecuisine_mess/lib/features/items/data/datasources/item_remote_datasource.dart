@@ -5,6 +5,7 @@ import 'package:ecuisine_mess/core/network/api_endpoints.dart';
 import 'package:ecuisine_mess/features/items/data/models/item_model.dart';
 import 'package:ecuisine_mess/features/items/data/models/uom_model.dart';
 import 'package:ecuisine_mess/features/items/domain/entities/item_delete_result.dart';
+import 'package:ecuisine_mess/features/items/domain/entities/item_import_result.dart';
 
 abstract interface class ItemRemoteDataSource {
   Future<List<ItemModel>> getItems({
@@ -30,6 +31,8 @@ abstract interface class ItemRemoteDataSource {
   });
 
   Future<ItemDeleteResult> deleteItem(String id);
+
+  Future<ItemImportResult> importItems(List<Map<String, dynamic>> rows);
 }
 
 class ItemRemoteDataSourceImpl implements ItemRemoteDataSource {
@@ -118,6 +121,33 @@ class ItemRemoteDataSourceImpl implements ItemRemoteDataSource {
       if (uomId != null) body['uom_id'] = uomId;
       if (isActive != null) body['is_active'] = isActive ? 1 : 0;
       await _client.dio.put<void>(ApiEndpoints.item(id), data: body);
+    } on DioException catch (e) {
+      throw _unwrap(e);
+    }
+  }
+
+  @override
+  Future<ItemImportResult> importItems(List<Map<String, dynamic>> rows) async {
+    try {
+      final res = await _client.dio.post<Map<String, dynamic>>(
+        '${ApiEndpoints.items}/import',
+        data: {'rows': rows},
+      );
+      final data = res.data ?? const <String, dynamic>{};
+      final rawErrors = data['errors'] as List<dynamic>? ?? const [];
+      return ItemImportResult(
+        created: int.tryParse(data['created']?.toString() ?? '') ?? 0,
+        updated: int.tryParse(data['updated']?.toString() ?? '') ?? 0,
+        message: data['message']?.toString() ?? 'Import finished',
+        errors: [
+          for (final item in rawErrors)
+            if (item is Map)
+              ItemImportError(
+                row: int.tryParse(item['row']?.toString() ?? '') ?? 0,
+                message: item['message']?.toString() ?? 'Invalid row',
+              ),
+        ],
+      );
     } on DioException catch (e) {
       throw _unwrap(e);
     }

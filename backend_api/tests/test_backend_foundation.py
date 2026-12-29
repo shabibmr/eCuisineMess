@@ -169,6 +169,57 @@ def test_items_and_cuisines():
     # 5. Clean up item
     client.delete(f"/api/v1/items/{item_id}")
 
+def test_import_items():
+    suffix = uuid.uuid4().hex[:6]
+    name = f"Import Item {suffix}"
+    blank_unit = f"Import Nos {suffix}"
+    categories = client.get("/api/v1/item-categories").json()
+    active_names = [
+        c["category_name"] for c in categories if c.get("is_active") in (1, True)
+    ]
+    assert active_names
+    first_category = active_names[0]
+    second_category = active_names[-1]
+    try:
+        res = client.post("/api/v1/items/import", json={"rows": []})
+        assert res.status_code == 400
+
+        res = client.post("/api/v1/items/import", json={"rows": [
+            {"row": 2, "name": name, "category": first_category, "unit": "Cup", "status": "ACTIVE"},
+            {"row": 3, "name": name, "category": first_category, "unit": "Cup"},
+            {"row": 4, "name": f"Missing {suffix}", "category": "No Such Category", "unit": "Nos"},
+            {"row": 5, "name": blank_unit, "category": first_category.lower(), "unit": "", "status": ""},
+        ]})
+        assert res.status_code == 200, res.text
+        body = res.json()
+        assert body["created"] == 2
+        assert body["updated"] == 0
+        assert len(body["errors"]) == 2
+
+        res = client.post("/api/v1/items/import", json={"rows": [
+            {"row": 2, "name": name, "category": second_category, "unit": "Plate", "status": "INACTIVE"},
+        ]})
+        assert res.status_code == 200, res.text
+        assert res.json()["updated"] == 1
+        assert res.json()["created"] == 0
+
+        res = client.get("/api/v1/items", params={"search": suffix, "include_inactive": 1})
+        assert res.status_code == 200
+        rows = {r["item_name"]: r for r in res.json() if suffix in r["item_name"]}
+        assert set(rows) == {name, blank_unit}
+        assert int(rows[name]["is_active"]) == 0
+        assert rows[name]["category_name"] == second_category
+        assert rows[name]["uom_name"] == "Plate"
+        assert int(rows[blank_unit]["is_active"]) == 1
+        assert rows[blank_unit]["category_name"] == first_category
+        assert rows[blank_unit]["uom_name"] == "Nos"
+    finally:
+        listed = client.get("/api/v1/items", params={"search": suffix, "include_inactive": 1})
+        if listed.status_code == 200:
+            for row in listed.json():
+                if suffix in row["item_name"]:
+                    client.delete(f"/api/v1/items/{row['id']}")
+
 def test_meal_times():
     res = client.get("/api/v1/meal-times")
     assert res.status_code == 200

@@ -45,6 +45,9 @@ class _NoLogoCache implements OrgLogoCache {
   Future<Uint8List?> load() async => null;
 
   @override
+  Future<Uint8List?> loadRaster(int maxWidthDots) async => null;
+
+  @override
   void invalidate() {}
 }
 

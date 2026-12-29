@@ -1,8 +1,14 @@
+import 'dart:io';
+
 import 'package:ecuisine_mess/core/di/injection.dart';
+import 'package:ecuisine_mess/core/error/failures.dart';
 import 'package:ecuisine_mess/core/utils/status.dart';
 import 'package:ecuisine_mess/features/item_categories/domain/entities/item_category.dart';
+import 'package:ecuisine_mess/features/items/data/item_workbook.dart';
 import 'package:ecuisine_mess/features/items/domain/entities/item.dart';
+import 'package:ecuisine_mess/features/items/domain/entities/item_import_result.dart';
 import 'package:ecuisine_mess/features/items/domain/entities/uom.dart';
+import 'package:ecuisine_mess/features/items/domain/repositories/item_repository.dart';
 import 'package:ecuisine_mess/features/items/domain/usecases/save_item.dart';
 import 'package:ecuisine_mess/features/items/presentation/bloc/item_list_bloc.dart';
 import 'package:ecuisine_mess/shared/widgets/badges/app_status_badge.dart';
@@ -60,6 +66,149 @@ class _ItemListView extends StatelessWidget {
     }
   }
 
+  Future<void> _downloadTemplate(BuildContext context) async {
+    final destination = await _pickTemplateDestination();
+    if (destination == null || !context.mounted) return;
+    try {
+      await File(destination).writeAsBytes(
+        buildItemImportTemplate(),
+        flush: true,
+      );
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Template saved to $destination')),
+      );
+    } on FileSystemException catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not save file: ${e.message}')),
+      );
+    }
+  }
+
+  /// Explorer save window opened in the user's Downloads folder.
+  Future<String?> _pickTemplateDestination() async {
+    final result = await Process.run('powershell', [
+      '-NoProfile',
+      '-STA',
+      '-Command',
+      r'''
+Add-Type -AssemblyName System.Windows.Forms
+$downloads = (New-Object -ComObject Shell.Application).NameSpace('shell:Downloads').Self.Path
+$dialog = New-Object System.Windows.Forms.SaveFileDialog
+$dialog.Title = "Save item import template"
+$dialog.Filter = "Excel workbook (*.xlsx)|*.xlsx"
+$dialog.FileName = "items_import_template.xlsx"
+$dialog.OverwritePrompt = $true
+$dialog.AddExtension = $true
+$dialog.DefaultExt = "xlsx"
+if ($downloads) { $dialog.InitialDirectory = $downloads }
+if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
+  Write-Output $dialog.FileName
+}
+''',
+    ]);
+    final path = (result.stdout as String).trim();
+    if (path.isEmpty) return null;
+    return path;
+  }
+
+  Future<String?> _pickExcel() async {
+    final result = await Process.run('powershell', [
+      '-NoProfile',
+      '-STA',
+      '-Command',
+      r'''
+Add-Type -AssemblyName System.Windows.Forms
+$dialog = New-Object System.Windows.Forms.OpenFileDialog
+$dialog.Filter = "Excel workbook (*.xlsx)|*.xlsx"
+$dialog.Title = "Import items"
+if ($dialog.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
+  Write-Output $dialog.FileName
+}
+''',
+    ]);
+    final path = (result.stdout as String).trim();
+    return path.isEmpty ? null : path;
+  }
+
+  Future<void> _importExcel(BuildContext context) async {
+    final path = await _pickExcel();
+    if (path == null || !context.mounted) return;
+    try {
+      final bytes = await File(path).readAsBytes();
+      if (!context.mounted) return;
+      final sheet = readItemImportSheet(bytes);
+      if (sheet.rows.isEmpty) {
+        _showImportResult(
+          context,
+          ItemImportResult(
+            created: 0,
+            updated: 0,
+            message: sheet.errors.isEmpty
+                ? 'Nothing to import.'
+                : 'Nothing was imported.',
+            errors: [
+              for (final message in sheet.errors)
+                ItemImportError(row: 0, message: message),
+            ],
+          ),
+        );
+        return;
+      }
+      final result = await sl<ItemRepository>().importItems(sheet.rows);
+      if (!context.mounted) return;
+      final merged = ItemImportResult(
+        created: result.created,
+        updated: result.updated,
+        message: result.message,
+        errors: [
+          ...result.errors,
+          for (final message in sheet.errors)
+            ItemImportError(row: 0, message: message),
+        ],
+      );
+      context.read<ItemListBloc>().add(const ItemListRefreshed());
+      _showImportResult(context, merged);
+    } on Failure catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    } catch (e) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not read the workbook: $e')),
+      );
+    }
+  }
+
+  void _showImportResult(BuildContext context, ItemImportResult result) {
+    final lines = <String>[
+      'Created: ${result.created}',
+      'Updated: ${result.updated}',
+      if (result.errors.isNotEmpty) 'Skipped:',
+      for (final error in result.errors.take(12))
+        error.row > 0 ? 'Row ${error.row}: ${error.message}' : error.message,
+    ];
+    if (result.errors.length > 12) {
+      lines.add('…and ${result.errors.length - 12} more');
+    }
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Item import'),
+        content: SingleChildScrollView(child: Text(lines.join('\n'))),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocConsumer<ItemListBloc, ItemListState>(
@@ -100,6 +249,18 @@ class _ItemListView extends StatelessWidget {
           isEmpty: !loading && !showError && state.items.isEmpty,
           emptyMessage: 'No items yet',
           actions: [
+            OutlinedButton.icon(
+              onPressed: () => _downloadTemplate(context),
+              icon: const Icon(Icons.download_outlined, size: 18),
+              label: const Text('Template'),
+            ),
+            const SizedBox(width: 8),
+            OutlinedButton.icon(
+              onPressed: () => _importExcel(context),
+              icon: const Icon(Icons.upload_file_outlined, size: 18),
+              label: const Text('Import'),
+            ),
+            const SizedBox(width: 8),
             AppRefreshButton(
               onPressed: () => context
                   .read<ItemListBloc>()
