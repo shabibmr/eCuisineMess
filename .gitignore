@@ -40,3 +40,6 @@ mariadb/data/
 .agents/
 /local/
 
+# Backend runtime uploads (member photos, etc.)
+backend_api/static/uploads/
+
